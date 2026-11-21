@@ -38,7 +38,10 @@
   min-width: 26px;
   height: 26px;
   padding: 0 7px;
-  font: 600 11px "Geist Variable", system-ui, sans-serif;
+  font:
+    600 11px "Geist Variable",
+    system-ui,
+    sans-serif;
   color: var(--nm-text);
   background: rgba(94, 234, 212, 0.08);
   border: 1px solid var(--nm-border);
@@ -80,7 +83,10 @@
 .nm-input {
   width: 100%;
   padding: 6px 10px;
-  font: 500 12px "Geist Variable", system-ui, sans-serif;
+  font:
+    500 12px "Geist Variable",
+    system-ui,
+    sans-serif;
   color: var(--nm-text);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--nm-border);
@@ -121,7 +127,10 @@
 }
 .nm-tag {
   padding: 2px 8px;
-  font: 600 10px "Geist Variable", system-ui, sans-serif;
+  font:
+    600 10px "Geist Variable",
+    system-ui,
+    sans-serif;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--nm-accent);
@@ -153,7 +162,10 @@
 
 .nm-poi-label {
   padding: 3px 9px;
-  font: 600 11px "Geist Variable", system-ui, sans-serif;
+  font:
+    600 11px "Geist Variable",
+    system-ui,
+    sans-serif;
   white-space: nowrap;
   color: var(--nm-text);
   background: var(--nm-bg);
@@ -169,7 +181,9 @@
   height: 10px;
   border-radius: 50%;
   background: var(--nm-accent);
-  box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.25), 0 0 14px rgba(94, 234, 212, 0.7);
+  box-shadow:
+    0 0 0 4px rgba(94, 234, 212, 0.25),
+    0 0 14px rgba(94, 234, 212, 0.7);
   transition: transform 0.15s;
 }
 
@@ -202,7 +216,10 @@
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  font: 600 11px "Geist Variable", system-ui, sans-serif;
+  font:
+    600 11px "Geist Variable",
+    system-ui,
+    sans-serif;
   color: #05100f;
   background: var(--nm-accent);
   border-radius: 999px;

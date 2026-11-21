@@ -1,31 +1,31 @@
-import { AnimatePresence, motion } from "framer-motion"
-import { Navigation, X } from "lucide-react"
-import type { Poi } from "@/features/venues/types"
-import { useNavStore } from "@/features/viewer/store/navStore"
-import { usePoiStore } from "@/features/viewer/store/poiStore"
+import { AnimatePresence, motion } from "framer-motion";
+import { Navigation, X } from "lucide-react";
+import type { Poi } from "@/features/venues/types";
+import { useNavStore } from "@/features/viewer/store/navStore";
+import { usePoiStore } from "@/features/viewer/store/poiStore";
 
 interface Props {
-  pois: Poi[]
-  metersPerUnit?: number
+  pois: Poi[];
+  metersPerUnit?: number;
 }
 
 function formatDistance(units: number, metersPerUnit?: number) {
-  if (metersPerUnit) return `${(units * metersPerUnit).toFixed(1)} m`
-  return `${units.toFixed(1)} units`
+  if (metersPerUnit) return `${(units * metersPerUnit).toFixed(1)} m`;
+  return `${units.toFixed(1)} units`;
 }
 
 export default function PoiCard({ pois, metersPerUnit }: Props) {
-  const selectedId = usePoiStore((s) => s.selectedId)
-  const select = usePoiStore((s) => s.select)
-  const { destinationId, remaining, arrived, start, stop } = useNavStore()
-  const poi = pois.find((p) => p.id === selectedId)
-  const guiding = poi !== undefined && destinationId === poi.id
+  const selectedId = usePoiStore((s) => s.selectedId);
+  const select = usePoiStore((s) => s.select);
+  const { destinationId, remaining, arrived, start, stop } = useNavStore();
+  const poi = pois.find((p) => p.id === selectedId);
+  const guiding = poi !== undefined && destinationId === poi.id;
 
-  let status = ""
+  let status = "";
   if (guiding) {
-    if (arrived) status = "You have arrived"
-    else if (remaining === null) status = "Finding a route"
-    else status = `${formatDistance(remaining, metersPerUnit)} to go`
+    if (arrived) status = "You have arrived";
+    else if (remaining === null) status = "Finding a route";
+    else status = `${formatDistance(remaining, metersPerUnit)} to go`;
   }
 
   return (
@@ -44,9 +44,15 @@ export default function PoiCard({ pois, metersPerUnit }: Props) {
               <p className="nm-label" style={{ color: "var(--nm-accent)" }}>
                 {poi.category}
               </p>
-              <h2 className="mt-1 text-[18px] font-semibold tracking-tight">{poi.name}</h2>
+              <h2 className="mt-1 text-[18px] font-semibold tracking-tight">
+                {poi.name}
+              </h2>
             </div>
-            <button type="button" onClick={() => select(null)} aria-label="Close">
+            <button
+              type="button"
+              onClick={() => select(null)}
+              aria-label="Close"
+            >
               <X size={14} color="var(--nm-muted)" />
             </button>
           </div>
@@ -75,5 +81,5 @@ export default function PoiCard({ pois, metersPerUnit }: Props) {
         </motion.div>
       )}
     </AnimatePresence>
-  )
+  );
 }

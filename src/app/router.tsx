@@ -1,7 +1,13 @@
-import { createHashRouter, Navigate } from "react-router-dom"
+import { createHashRouter } from "react-router-dom"
 
 export const router = createHashRouter([
-  { path: "/", element: <Navigate to="/rnd_iiitd" replace /> },
+  {
+    path: "/",
+    lazy: async () => {
+      const { default: Component } = await import("@/pages/LandingPage")
+      return { Component }
+    },
+  },
   {
     path: "/:venueId",
     lazy: async () => {

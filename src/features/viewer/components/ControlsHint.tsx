@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react"
-import { AnimatePresence, motion } from "framer-motion"
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 
 const rows: { keys: string[]; label: string }[] = [
   { keys: ["W", "A", "S", "D"], label: "Move" },
@@ -8,21 +8,21 @@ const rows: { keys: string[]; label: string }[] = [
   { keys: ["E"], label: "Inspect what you look at" },
   { keys: ["G"], label: "Guide to selected place" },
   { keys: ["Esc"], label: "Release cursor" },
-]
+];
 
 export default function ControlsHint() {
-  const [locked, setLocked] = useState(false)
-  const [started, setStarted] = useState(false)
+  const [locked, setLocked] = useState(false);
+  const [started, setStarted] = useState(false);
 
   useEffect(() => {
     const onChange = () => {
-      const isLocked = document.pointerLockElement !== null
-      setLocked(isLocked)
-      if (isLocked) setStarted(true)
-    }
-    document.addEventListener("pointerlockchange", onChange)
-    return () => document.removeEventListener("pointerlockchange", onChange)
-  }, [])
+      const isLocked = document.pointerLockElement !== null;
+      setLocked(isLocked);
+      if (isLocked) setStarted(true);
+    };
+    document.addEventListener("pointerlockchange", onChange);
+    return () => document.removeEventListener("pointerlockchange", onChange);
+  }, []);
 
   return (
     <AnimatePresence>
@@ -56,12 +56,15 @@ export default function ControlsHint() {
             <h2 className="mt-2 text-[22px] font-semibold tracking-tight">
               {started ? (
                 <>
-                  Click to <span style={{ color: "var(--nm-accent)" }}>resume</span>
+                  Click to{" "}
+                  <span style={{ color: "var(--nm-accent)" }}>resume</span>
                 </>
               ) : (
                 <>
                   Click to{" "}
-                  <span style={{ color: "var(--nm-accent)" }}>start exploring</span>
+                  <span style={{ color: "var(--nm-accent)" }}>
+                    start exploring
+                  </span>
                 </>
               )}
             </h2>
@@ -78,7 +81,10 @@ export default function ControlsHint() {
                       </kbd>
                     ))}
                   </span>
-                  <span className="text-[12px]" style={{ color: "var(--nm-muted)" }}>
+                  <span
+                    className="text-[12px]"
+                    style={{ color: "var(--nm-muted)" }}
+                  >
                     {r.label}
                   </span>
                 </li>
@@ -88,5 +94,5 @@ export default function ControlsHint() {
         </motion.div>
       )}
     </AnimatePresence>
-  )
+  );
 }

@@ -136,9 +136,18 @@ function addBoxEdges(lines: Segment[], min: Vec3, max: Vec3) {
     [min[0], max[1], max[2]],
   ];
   const pairs: Array<[number, number]> = [
-    [0, 1], [1, 2], [2, 3], [3, 0],
-    [4, 5], [5, 6], [6, 7], [7, 4],
-    [0, 4], [1, 5], [2, 6], [3, 7],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 0],
+    [4, 5],
+    [5, 6],
+    [6, 7],
+    [7, 4],
+    [0, 4],
+    [1, 5],
+    [2, 6],
+    [3, 7],
   ];
   pairs.forEach(([a, b]) => lines.push([c[a], c[b]]));
 }
@@ -150,8 +159,19 @@ function buildScene() {
 
   // Room surfaces. Counts are higher than before because the cloud now fills the whole screen.
   // The central back-wall opening gives the scene a window-like feature.
-  addSurface(points, 2900, 2, 9.5, 0, -4, 4, 1, 0, 3.4, random, (p) =>
-    p[0] > -1.6 && p[0] < 1.6 && p[1] > 1.15 && p[1] < 2.95,
+  addSurface(
+    points,
+    2900,
+    2,
+    9.5,
+    0,
+    -4,
+    4,
+    1,
+    0,
+    3.4,
+    random,
+    (p) => p[0] > -1.6 && p[0] < 1.6 && p[1] > 1.15 && p[1] < 2.95,
   );
   addSurface(points, 2200, 0, -4, 2, 1.35, 9.5, 1, 0, 3.4, random);
   addSurface(points, 2200, 0, 4, 2, 1.35, 9.5, 1, 0, 3.4, random);
@@ -171,10 +191,29 @@ function buildScene() {
 
   // Architectural edges, window frames and furniture outlines.
   const roomCorners: Vec3[] = [
-    [-4, 0.04, 1.35], [4, 0.04, 1.35], [-4, 3.4, 1.35], [4, 3.4, 1.35],
-    [-4, 0.04, 9.5], [4, 0.04, 9.5], [-4, 3.4, 9.5], [4, 3.4, 9.5],
+    [-4, 0.04, 1.35],
+    [4, 0.04, 1.35],
+    [-4, 3.4, 1.35],
+    [4, 3.4, 1.35],
+    [-4, 0.04, 9.5],
+    [4, 0.04, 9.5],
+    [-4, 3.4, 9.5],
+    [4, 3.4, 9.5],
   ];
-  [[0, 1], [0, 2], [1, 3], [2, 3], [4, 5], [4, 6], [5, 7], [6, 7], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([a, b]) => {
+  [
+    [0, 1],
+    [0, 2],
+    [1, 3],
+    [2, 3],
+    [4, 5],
+    [4, 6],
+    [5, 7],
+    [6, 7],
+    [0, 4],
+    [1, 5],
+    [2, 6],
+    [3, 7],
+  ].forEach(([a, b]) => {
     lines.push([roomCorners[a], roomCorners[b]]);
   });
 
@@ -183,16 +222,37 @@ function buildScene() {
     const bottom = 1.18;
     const top = 2.94;
     lines.push(
-      [[left, bottom, z], [right, bottom, z]],
-      [[right, bottom, z], [right, top, z]],
-      [[right, top, z], [left, top, z]],
-      [[left, top, z], [left, bottom, z]],
+      [
+        [left, bottom, z],
+        [right, bottom, z],
+      ],
+      [
+        [right, bottom, z],
+        [right, top, z],
+      ],
+      [
+        [right, top, z],
+        [left, top, z],
+      ],
+      [
+        [left, top, z],
+        [left, bottom, z],
+      ],
     );
   };
   addWindow(-1.55, -0.55);
   addWindow(-0.48, 0.48);
   addWindow(0.55, 1.55);
-  lines.push([[-0.52, 1.18, 9.47], [-0.52, 2.94, 9.47]], [[0.52, 1.18, 9.47], [0.52, 2.94, 9.47]]);
+  lines.push(
+    [
+      [-0.52, 1.18, 9.47],
+      [-0.52, 2.94, 9.47],
+    ],
+    [
+      [0.52, 1.18, 9.47],
+      [0.52, 2.94, 9.47],
+    ],
+  );
 
   addBoxEdges(lines, [-1.75, 0.2, 5.25], [1.75, 0.82, 6.05]);
   addBoxEdges(lines, [-1.62, 0.78, 5.75], [1.62, 1.72, 6.12]);
@@ -204,7 +264,14 @@ function buildScene() {
 }
 
 /** Shortest distance from point (px, py) to the segment (x1, y1)-(x2, y2). */
-function distanceToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number) {
+function distanceToSegment(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+) {
   const vx = x2 - x1;
   const vy = y2 - y1;
   const lengthSq = vx * vx + vy * vy;
@@ -231,8 +298,12 @@ export default function LoadingScreen({
   const reducedMotionRef = useRef(false);
 
   const hasProgress = typeof progress === "number" && Number.isFinite(progress);
-  const percent = hasProgress ? Math.max(0, Math.min(100, Math.round(progress))) : null;
-  const progressStatus = status ?? (hasProgress ? "DOWNLOADING MODEL" : "INITIALIZING SPATIAL ENGINE");
+  const percent = hasProgress
+    ? Math.max(0, Math.min(100, Math.round(progress)))
+    : null;
+  const progressStatus =
+    status ??
+    (hasProgress ? "DOWNLOADING MODEL" : "INITIALIZING SPATIAL ENGINE");
 
   useEffect(() => {
     progressRef.current = percent === null ? null : percent / 100;
@@ -346,7 +417,10 @@ export default function LoadingScreen({
       const depth = pz + CAMERA_Z;
       const scale = focal / depth;
       proj.x = width / 2 + (px - cam.x) * scale + (cam.x * focal) / FOCUS_DEPTH;
-      proj.y = height * 0.49 - (py - 1.55 - cam.y) * scale - (cam.y * focal) / FOCUS_DEPTH;
+      proj.y =
+        height * 0.49 -
+        (py - 1.55 - cam.y) * scale -
+        (cam.y * focal) / FOCUS_DEPTH;
       proj.d = depth;
     };
 
@@ -384,7 +458,8 @@ export default function LoadingScreen({
         const camEase = 1 - Math.exp(-dt / 170);
         cam.x += (camTarget.x * CAM_RANGE_X + driftX - cam.x) * camEase;
         cam.y += (camTarget.y * CAM_RANGE_Y + driftY - cam.y) * camEase;
-        pointer.spot += ((pointer.active ? 1 : 0) - pointer.spot) * (1 - Math.exp(-dt / 140));
+        pointer.spot +=
+          ((pointer.active ? 1 : 0) - pointer.spot) * (1 - Math.exp(-dt / 140));
         const followEase = 1 - Math.exp(-dt / 55);
         pointer.sx += (pointer.x - pointer.sx) * followEase;
         pointer.sy += (pointer.y - pointer.sy) * followEase;
@@ -398,7 +473,12 @@ export default function LoadingScreen({
         ? []
         : ripples.map((r) => {
             const age = time - r.t0;
-            return { x: r.x, y: r.y, radius: age * RIPPLE_SPEED, life: 1 - age / RIPPLE_LIFE };
+            return {
+              x: r.x,
+              y: r.y,
+              radius: age * RIPPLE_SPEED,
+              life: 1 - age / RIPPLE_LIFE,
+            };
           });
 
       const spotActive = pointer.spot > 0.01;
@@ -411,11 +491,23 @@ export default function LoadingScreen({
       // Soft light that follows the cursor.
       if (spotActive) {
         const reach = SPOT_RADIUS * 1.6;
-        const glow = ctx.createRadialGradient(pointer.sx, pointer.sy, 0, pointer.sx, pointer.sy, reach);
+        const glow = ctx.createRadialGradient(
+          pointer.sx,
+          pointer.sy,
+          0,
+          pointer.sx,
+          pointer.sy,
+          reach,
+        );
         glow.addColorStop(0, `rgba(92, 230, 220, ${0.12 * pointer.spot})`);
         glow.addColorStop(1, "rgba(92, 230, 220, 0)");
         ctx.fillStyle = glow;
-        ctx.fillRect(pointer.sx - reach, pointer.sy - reach, reach * 2, reach * 2);
+        ctx.fillRect(
+          pointer.sx - reach,
+          pointer.sy - reach,
+          reach * 2,
+          reach * 2,
+        );
       }
 
       // Points are batched into opacity buckets (normal + "hot" near the cursor) so we issue
@@ -433,7 +525,8 @@ export default function LoadingScreen({
       for (const point of points) {
         if (pointIndex++ % pointStride !== 0) continue;
 
-        const reveal = ((point.z - 1.35) / 8.15) * 0.85 + (point.phase / TAU) * 0.15;
+        const reveal =
+          ((point.z - 1.35) / 8.15) * 0.85 + (point.phase / TAU) * 0.15;
         const k = Math.min(1, Math.max(0, (shown - reveal) * 12));
         if (k === 0) continue;
 
@@ -481,12 +574,20 @@ export default function LoadingScreen({
         const depthFade = Math.max(0.18, 1 - (depth - 2) / 18);
         const alpha = Math.min(
           ALPHA_MAX,
-          point.glow * shimmer * depthFade * k * dimAt(x, y, TEXT_DIM_FLOOR) * (1 + boost),
+          point.glow *
+            shimmer *
+            depthFade *
+            k *
+            dimAt(x, y, TEXT_DIM_FLOOR) *
+            (1 + boost),
         );
         if (alpha < 0.02) continue;
 
-        const radius = point.size * (0.65 + 1.7 / depth) * (1 + Math.min(boost, 1.5) * 0.35);
-        const bucket = Math.min(buckets - 1, Math.floor((alpha / ALPHA_MAX) * buckets)) + (boost > 0.6 ? buckets : 0);
+        const radius =
+          point.size * (0.65 + 1.7 / depth) * (1 + Math.min(boost, 1.5) * 0.35);
+        const bucket =
+          Math.min(buckets - 1, Math.floor((alpha / ALPHA_MAX) * buckets)) +
+          (boost > 0.6 ? buckets : 0);
         const px = x + offsetX;
         const py = y + offsetY;
         paths[bucket].moveTo(px + radius, py);
@@ -681,7 +782,14 @@ export default function LoadingScreen({
           <canvas
             ref={canvasRef}
             aria-hidden="true"
-            style={{ position: "absolute", inset: 0, zIndex: -1, display: "block", width: "100%", height: "100%" }}
+            style={{
+              position: "absolute",
+              inset: 0,
+              zIndex: -1,
+              display: "block",
+              width: "100%",
+              height: "100%",
+            }}
           />
           {/* Edge vignette so the cloud fades out toward the corners instead of ending abruptly. */}
           <div
@@ -720,8 +828,13 @@ export default function LoadingScreen({
       <main className={`ns-loader-main${error ? " has-error" : ""}`}>
         {error ? (
           <section className="ns-loader-error" role="alert">
-            <div className="ns-error-symbol" aria-hidden="true">!</div>
-            <div className="ns-loader-kicker"><span aria-hidden="true" />{name?.trim() || "YOUR DIGITAL TWIN"}</div>
+            <div className="ns-error-symbol" aria-hidden="true">
+              !
+            </div>
+            <div className="ns-loader-kicker">
+              <span aria-hidden="true" />
+              {name?.trim() || "YOUR DIGITAL TWIN"}
+            </div>
             <h1>We couldn't prepare your space.</h1>
             <p>{error}</p>
             {onRetry && (
@@ -733,14 +846,24 @@ export default function LoadingScreen({
         ) : (
           <>
             <section className="ns-loader-copy" ref={copyRef}>
-              <h1>{name} <span>taking shape.</span></h1>
+              <h1>
+                {name} <span>taking shape.</span>
+              </h1>
               <p>Preparing {name} for 3D exploration.</p>
             </section>
 
-            <section className="ns-loader-progress" aria-label="Loading progress" ref={meterRef}>
+            <section
+              className="ns-loader-progress"
+              aria-label="Loading progress"
+              ref={meterRef}
+            >
               <div className="ns-progress-labels">
-                <span aria-live="polite" aria-atomic="true">{progressStatus}</span>
-                <span className="ns-progress-value">{hasProgress ? `${percent}%` : "IN PROGRESS"}</span>
+                <span aria-live="polite" aria-atomic="true">
+                  {progressStatus}
+                </span>
+                <span className="ns-progress-value">
+                  {hasProgress ? `${percent}%` : "IN PROGRESS"}
+                </span>
               </div>
               <div
                 className="ns-progress-track"
@@ -748,7 +871,7 @@ export default function LoadingScreen({
                 aria-label="3D environment loading progress"
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={hasProgress ? percent ?? 0 : undefined}
+                aria-valuenow={hasProgress ? (percent ?? 0) : undefined}
               >
                 <div
                   className={`ns-progress-fill${hasProgress ? "" : " is-indeterminate"}`}

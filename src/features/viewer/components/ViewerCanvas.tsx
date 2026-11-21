@@ -1,65 +1,65 @@
-import { useEffect, useRef, useState } from "react"
-import type { SplatMesh } from "@sparkjsdev/spark"
-import { createScene } from "../engine/createScene"
-import { loadSplat } from "../engine/loadSplat"
-import DebugPanel from "./DebugPanel"
-import LoadingScreen from "./LoadingScreen"
-import ControlsHint from "./ControlsHint"
-import Crosshair from "./Crosshair"
-import PoiCard from "./PoiCard"
-import type { VenueConfig } from "@/features/venues/types"
+import { useEffect, useRef, useState } from "react";
+import type { SplatMesh } from "@sparkjsdev/spark";
+import { createScene } from "../engine/createScene";
+import { loadSplat } from "../engine/loadSplat";
+import DebugPanel from "./DebugPanel";
+import LoadingScreen from "./LoadingScreen";
+import ControlsHint from "./ControlsHint";
+import Crosshair from "./Crosshair";
+import PoiCard from "./PoiCard";
+import type { VenueConfig } from "@/features/venues/types";
 
 export default function ViewerCanvas({ config }: { config: VenueConfig }) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [loadedSplat, setLoadedSplat] = useState<SplatMesh | null>(null)
-  const [progress, setProgress] = useState(0)
-  const [error, setError] = useState<string | null>(null)
-  const [loaderGone, setLoaderGone] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [loadedSplat, setLoadedSplat] = useState<SplatMesh | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [loaderGone, setLoaderGone] = useState(false);
 
   useEffect(() => {
     if (!loadedSplat) {
-      setLoaderGone(false)
-      return
+      setLoaderGone(false);
+      return;
     }
 
-    const timer = window.setTimeout(() => setLoaderGone(true), 700)
-    return () => window.clearTimeout(timer)
-  }, [loadedSplat])
+    const timer = window.setTimeout(() => setLoaderGone(true), 700);
+    return () => window.clearTimeout(timer);
+  }, [loadedSplat]);
 
   useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
+    const container = containerRef.current;
+    if (!container) return;
 
-    let cancelled = false
-    let splat: SplatMesh | null = null
-    const controller = new AbortController()
-    const ctx = createScene(container, config)
+    let cancelled = false;
+    let splat: SplatMesh | null = null;
+    const controller = new AbortController();
+    const ctx = createScene(container, config);
 
     loadSplat(ctx.scene, config, setProgress, controller.signal)
       .then(async (s) => {
         // if (DEBUG_LOADER_DELAY_MS > 0) await sleep(DEBUG_LOADER_DELAY_MS)
 
         if (cancelled) {
-          s.dispose()
-          return
+          s.dispose();
+          return;
         }
-        splat = s
-        setLoadedSplat(s)
+        splat = s;
+        setLoadedSplat(s);
       })
       .catch(() => {
-        if (!cancelled) setError("Could not load this model")
-      })
+        if (!cancelled) setError("Could not load this model");
+      });
 
     return () => {
-      cancelled = true
-      controller.abort()
-      splat?.dispose()
-      setLoadedSplat(null)
-      setProgress(0)
-      setError(null)
-      ctx.dispose()
-    }
-  }, [config])
+      cancelled = true;
+      controller.abort();
+      splat?.dispose();
+      setLoadedSplat(null);
+      setProgress(0);
+      setError(null);
+      ctx.dispose();
+    };
+  }, [config]);
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black">
@@ -67,9 +67,7 @@ export default function ViewerCanvas({ config }: { config: VenueConfig }) {
 
       {!loaderGone && (
         <LoadingScreen
-          progress={
-            typeof progress === "number" ? progress * 100 : undefined
-          }
+          progress={typeof progress === "number" ? progress * 100 : undefined}
           status={
             typeof progress === "number"
               ? progress >= 0.95
@@ -101,5 +99,5 @@ export default function ViewerCanvas({ config }: { config: VenueConfig }) {
         />
       )}
     </div>
-  )
+  );
 }
