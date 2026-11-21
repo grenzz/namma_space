@@ -5,9 +5,11 @@ import { createRecorder } from "./recorder";
 import { createPolygonLine } from "./debugDraw";
 import { createPoiLayer } from "./poiLayer";
 import { createRouteLayer } from "./routeLayer";
+import { createCameraTransition } from "./cameraTransition";
 import type { VenueConfig } from "@/features/venues/types";
 import Stats from "three/examples/jsm/libs/stats.module.js";
 import { useOverlayStore } from "@/features/viewer/store/overlayStore";
+import { useUiStore } from "@/features/viewer/store/uiStore";
 
 export interface SceneContext {
   scene: THREE.Scene;
@@ -51,6 +53,21 @@ export function createScene(
 
   const poiLayer = createPoiLayer(container, camera, config);
   const routeLayer = createRouteLayer(scene, camera, config);
+  const transition = createCameraTransition(
+    camera,
+    config.pois ?? [],
+    routeLayer.grid,
+  );
+
+  // Recapture the mouse once search is done, the key press that chose a result counts as the click
+  const unsubscribeUi = useUiStore.subscribe((state, prev) => {
+    if (state.resumeNonce === prev.resumeNonce) return;
+    try {
+      movement.controls.lock();
+    } catch {
+      // The browser refused, the player can click to resume instead
+    }
+  });
 
   // ---- Debug overlays: always created, hidden by default, toggled from the panel ----
   const grid = new THREE.GridHelper(20, 20);
@@ -96,7 +113,7 @@ export function createScene(
   renderer.setAnimationLoop((time) => {
     const dt = Math.min((time - last) / 1000, 0.05);
     last = time;
-    movement.update(dt);
+    if (!transition.update()) movement.update(dt);
     poiLayer.update();
     routeLayer.update();
     stats.update();
@@ -108,7 +125,10 @@ export function createScene(
     window.removeEventListener("resize", onResize);
     unsubscribeOverlays();
     stopRecorder?.();
+    unsubscribeUi();
+    transition.dispose();
     routeLayer.dispose();
+    useUiStore.getState().closeSearch();
     poiLayer.dispose();
     movement.dispose();
     renderer.dispose();

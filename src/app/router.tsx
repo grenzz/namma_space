@@ -1,18 +1,18 @@
-import { createHashRouter } from "react-router-dom"
+import { createHashRouter } from "react-router-dom";
 
 export const router = createHashRouter([
   {
     path: "/",
     lazy: async () => {
-      const { default: Component } = await import("@/pages/LandingPage")
-      return { Component }
+      const { default: Component } = await import("@/pages/LandingPage");
+      return { Component };
     },
   },
   {
     path: "/:venueId",
     lazy: async () => {
-      const { default: Component } = await import("@/pages/ViewerPage")
-      return { Component }
+      const { default: Component } = await import("@/pages/ViewerPage");
+      return { Component };
     },
   },
-])
+]);

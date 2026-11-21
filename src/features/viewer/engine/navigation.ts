@@ -146,6 +146,16 @@ function nearestFreeCell(grid: NavGrid, x: number, z: number): number {
   return best;
 }
 
+/** The closest standable point to a world point, or null when nothing walkable is nearby */
+export function nearestFreePoint(
+  grid: NavGrid,
+  x: number,
+  z: number,
+): Vec2 | null {
+  const index = nearestFreeCell(grid, x, z);
+  return index < 0 ? null : cellCenter(grid, index);
+}
+
 /** True when a straight line between two points stays on free cells */
 function visible(grid: NavGrid, a: Vec2, b: Vec2) {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]);

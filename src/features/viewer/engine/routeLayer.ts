@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Vec2, VenueConfig } from "@/features/venues/types";
 import { useNavStore } from "@/features/viewer/store/navStore";
 import { usePoiStore } from "@/features/viewer/store/poiStore";
-import { isTyping } from "./poiLayer";
+import { isTyping } from "./dom";
 import { createNavGrid, findRoute } from "./navigation";
 
 const REROUTE_MS = 250;
@@ -205,5 +205,5 @@ export function createRouteLayer(
     useNavStore.getState().stop();
   }
 
-  return { update, dispose };
+  return { update, dispose, grid };
 }

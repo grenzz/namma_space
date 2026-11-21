@@ -1,18 +1,11 @@
 import * as THREE from "three";
 import type { VenueConfig } from "@/features/venues/types";
 import { usePoiStore } from "@/features/viewer/store/poiStore";
+import { isTyping } from "./dom";
 import { pinWorldPosition, resolvePick } from "./picking";
 
 // Pins farther than this from the camera are hidden, since the splat has no depth to hide them behind walls
 const MAX_PIN_DISTANCE = 12;
-
-export function isTyping(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
-  );
-}
 
 export function createPoiLayer(
   container: HTMLElement,

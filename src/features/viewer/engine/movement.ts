@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
 import type { Vec3 } from "@/features/venues/types";
 import { resolveCollision, type CollisionMap } from "./collision";
+import { isTyping } from "./dom";
 
 interface Options {
   start: Vec3;
@@ -31,6 +32,7 @@ export function createMovement(
   );
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (isTyping(e.target)) return;
     keys.add(e.code);
     if (e.code === "KeyP") {
       const p = camera.position;

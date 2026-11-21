@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { useUiStore } from "@/features/viewer/store/uiStore";
 
 const rows: { keys: string[]; label: string }[] = [
   { keys: ["W", "A", "S", "D"], label: "Move" },
   { keys: ["Mouse"], label: "Look around" },
   { keys: ["Shift"], label: "Sprint" },
   { keys: ["E"], label: "Inspect what you look at" },
+  { keys: ["F"], label: "Search places" },
   { keys: ["G"], label: "Guide to selected place" },
   { keys: ["Esc"], label: "Release cursor" },
 ];
@@ -13,6 +15,7 @@ const rows: { keys: string[]; label: string }[] = [
 export default function ControlsHint() {
   const [locked, setLocked] = useState(false);
   const [started, setStarted] = useState(false);
+  const searchOpen = useUiStore((s) => s.searchOpen);
 
   useEffect(() => {
     const onChange = () => {
@@ -26,7 +29,7 @@ export default function ControlsHint() {
 
   return (
     <AnimatePresence>
-      {!locked && (
+      {!locked && !searchOpen && (
         <motion.div
           key="hint"
           className="pointer-events-none absolute inset-0 z-20 grid place-items-center"

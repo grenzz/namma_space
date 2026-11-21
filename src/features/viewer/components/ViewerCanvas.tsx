@@ -7,6 +7,7 @@ import LoadingScreen from "./LoadingScreen";
 import ControlsHint from "./ControlsHint";
 import Crosshair from "./Crosshair";
 import PoiCard from "./PoiCard";
+import SearchPanel from "./SearchPanel";
 import type { VenueConfig } from "@/features/venues/types";
 
 export default function ViewerCanvas({ config }: { config: VenueConfig }) {
@@ -86,6 +87,7 @@ export default function ViewerCanvas({ config }: { config: VenueConfig }) {
         <>
           <ControlsHint />
           <Crosshair />
+          <SearchPanel pois={config.pois} />
           <PoiCard pois={config.pois} metersPerUnit={config.metersPerUnit} />
         </>
       )}

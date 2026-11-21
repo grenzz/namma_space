@@ -1,9 +1,11 @@
 import * as THREE from "three";
+import { isTyping } from "./dom";
 
 export function createRecorder(camera: THREE.PerspectiveCamera) {
   const points: [number, number][] = [];
 
   const onKey = (e: KeyboardEvent) => {
+    if (isTyping(e.target)) return;
     if (e.code === "KeyC") {
       points.push([
         Number(camera.position.x.toFixed(2)),
