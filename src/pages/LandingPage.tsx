@@ -4,8 +4,7 @@ import logo from "@/assets/z1-logo.png";
 import OrbCloud from "./OrbCloud";
 import "./landing.css";
 
-// Change to "/models" once the gallery page exists
-const MODELS = "/rnd_iiitd";
+const MODELS = "/models";
 const REPO = "https://github.com/grenzz/namma_space";
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const W = 1000;

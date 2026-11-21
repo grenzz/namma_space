@@ -242,6 +242,29 @@
   cursor: pointer;
 }
 
+.nm-back-button {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font:
+    600 12px "Geist Variable",
+    system-ui,
+    sans-serif;
+  color: var(--nm-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Make room for the back button while it is visible */
+[data-paused="true"] .nm-search-button {
+  left: 112px;
+}
+
 .nm-search {
   position: absolute;
   top: 16px;

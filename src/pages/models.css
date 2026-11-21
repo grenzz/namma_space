@@ -1,0 +1,114 @@
+.mp {
+  position: relative;
+  min-height: 100%;
+  padding: 96px 24px 64px;
+  background:
+    radial-gradient(
+      90% 50% at 50% 110%,
+      rgba(94, 234, 212, 0.18),
+      transparent 65%
+    ),
+    #030a0a;
+  color: var(--nm-text);
+  font-family: "Geist Variable", system-ui, sans-serif;
+}
+.mp-head {
+  max-width: 1080px;
+  margin: 0 auto 32px;
+}
+.mp-back {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--nm-border);
+  border-radius: 999px;
+  color: var(--nm-muted);
+  font-size: 13px;
+  text-decoration: none;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.mp-back:hover {
+  color: var(--nm-text);
+  border-color: var(--nm-accent);
+}
+.mp h1 {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.mp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.mp-card {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--nm-border);
+  border-radius: 18px;
+  background: var(--nm-bg);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.mp-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--nm-accent);
+  box-shadow: 0 16px 40px rgba(94, 234, 212, 0.12);
+}
+.mp-thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  background: #07191a;
+  color: var(--nm-muted);
+}
+.mp-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.mp-meta h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.mp-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--nm-accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mp-state {
+  max-width: 1080px;
+  margin: 0 auto;
+  color: var(--nm-muted);
+}
+.mp :is(a, button):focus-visible {
+  outline: 2px solid var(--nm-accent);
+  outline-offset: 3px;
+}

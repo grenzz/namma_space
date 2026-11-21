@@ -4,6 +4,7 @@ import { createScene } from "../engine/createScene";
 import { loadSplat } from "../engine/loadSplat";
 import DebugPanel from "./DebugPanel";
 import LoadingScreen from "./LoadingScreen";
+import BackButton from "./BackButton";
 import ControlsHint from "./ControlsHint";
 import Crosshair from "./Crosshair";
 import PoiCard from "./PoiCard";
@@ -16,6 +17,14 @@ export default function ViewerCanvas({ config }: { config: VenueConfig }) {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loaderGone, setLoaderGone] = useState(false);
+  const [paused, setPaused] = useState(true);
+
+  // The cursor is free before the first click and after Esc, which is when the back button shows
+  useEffect(() => {
+    const onChange = () => setPaused(document.pointerLockElement === null);
+    document.addEventListener("pointerlockchange", onChange);
+    return () => document.removeEventListener("pointerlockchange", onChange);
+  }, []);
 
   useEffect(() => {
     if (!loadedSplat) {
@@ -63,7 +72,10 @@ export default function ViewerCanvas({ config }: { config: VenueConfig }) {
   }, [config]);
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-black">
+    <div
+      className="relative h-screen w-screen overflow-hidden bg-black"
+      data-paused={paused}
+    >
       <div ref={containerRef} className="h-full w-full" />
 
       {!loaderGone && (
@@ -85,6 +97,7 @@ export default function ViewerCanvas({ config }: { config: VenueConfig }) {
 
       {loadedSplat && loaderGone && (
         <>
+          <BackButton paused={paused} />
           <ControlsHint />
           <Crosshair />
           <SearchPanel pois={config.pois} />

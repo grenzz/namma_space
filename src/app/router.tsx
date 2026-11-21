@@ -9,6 +9,13 @@ export const router = createHashRouter([
     },
   },
   {
+    path: "/models",
+    lazy: async () => {
+      const { default: Component } = await import("@/pages/ModelsPage");
+      return { Component };
+    },
+  },
+  {
     path: "/:venueId",
     lazy: async () => {
       const { default: Component } = await import("@/pages/ViewerPage");
