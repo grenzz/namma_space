@@ -6,7 +6,7 @@ import { pinWorldPosition, resolvePick } from "./picking"
 // Pins farther than this from the camera are hidden, since the splat has no depth to hide them behind walls
 const MAX_PIN_DISTANCE = 12
 
-function isTyping(target: EventTarget | null) {
+export function isTyping(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
 }

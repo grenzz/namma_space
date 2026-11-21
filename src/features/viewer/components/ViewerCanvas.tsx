@@ -88,7 +88,7 @@ export default function ViewerCanvas({ config }: { config: VenueConfig }) {
         <>
           <ControlsHint />
           <Crosshair />
-          <PoiCard pois={config.pois} />
+          <PoiCard pois={config.pois} metersPerUnit={config.metersPerUnit} />
         </>
       )}
 

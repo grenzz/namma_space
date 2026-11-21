@@ -18,7 +18,7 @@ export function pointInPolygon(x: number, z: number, poly: Vec2[]): boolean {
   return inside
 }
 
-function closestOnPolygon(x: number, z: number, poly: Vec2[]) {
+export function closestOnPolygon(x: number, z: number, poly: Vec2[]) {
   let best = { x: 0, z: 0, dist: Infinity }
   for (let i = 0; i < poly.length; i++) {
     const [ax, az] = poly[i]

@@ -6,6 +6,7 @@ const rows: { keys: string[]; label: string }[] = [
   { keys: ["Mouse"], label: "Look around" },
   { keys: ["Shift"], label: "Sprint" },
   { keys: ["E"], label: "Inspect what you look at" },
+  { keys: ["G"], label: "Guide to selected place" },
   { keys: ["Esc"], label: "Release cursor" },
 ]
 

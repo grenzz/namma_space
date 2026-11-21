@@ -4,6 +4,7 @@ import { createMovement } from "./movement";
 import { createRecorder } from "./recorder";
 import { createPolygonLine } from "./debugDraw";
 import { createPoiLayer } from "./poiLayer";
+import { createRouteLayer } from "./routeLayer";
 import type { VenueConfig } from "@/features/venues/types";
 import Stats from "three/examples/jsm/libs/stats.module.js";
 import { useOverlayStore } from "@/features/viewer/store/overlayStore";
@@ -49,6 +50,7 @@ export function createScene(
   });
 
   const poiLayer = createPoiLayer(container, camera, config);
+  const routeLayer = createRouteLayer(scene, camera, config);
 
   // ---- Debug overlays: always created, hidden by default, toggled from the panel ----
   const grid = new THREE.GridHelper(20, 20);
@@ -96,6 +98,7 @@ export function createScene(
     last = time;
     movement.update(dt);
     poiLayer.update();
+    routeLayer.update();
     stats.update();
     renderer.render(scene, camera);
   });
@@ -105,6 +108,7 @@ export function createScene(
     window.removeEventListener("resize", onResize);
     unsubscribeOverlays();
     stopRecorder?.();
+    routeLayer.dispose();
     poiLayer.dispose();
     movement.dispose();
     renderer.dispose();

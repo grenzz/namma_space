@@ -1,12 +1,32 @@
 import { AnimatePresence, motion } from "framer-motion"
-import { X } from "lucide-react"
+import { Navigation, X } from "lucide-react"
 import type { Poi } from "@/features/venues/types"
+import { useNavStore } from "@/features/viewer/store/navStore"
 import { usePoiStore } from "@/features/viewer/store/poiStore"
 
-export default function PoiCard({ pois }: { pois: Poi[] }) {
+interface Props {
+  pois: Poi[]
+  metersPerUnit?: number
+}
+
+function formatDistance(units: number, metersPerUnit?: number) {
+  if (metersPerUnit) return `${(units * metersPerUnit).toFixed(1)} m`
+  return `${units.toFixed(1)} units`
+}
+
+export default function PoiCard({ pois, metersPerUnit }: Props) {
   const selectedId = usePoiStore((s) => s.selectedId)
   const select = usePoiStore((s) => s.select)
+  const { destinationId, remaining, arrived, start, stop } = useNavStore()
   const poi = pois.find((p) => p.id === selectedId)
+  const guiding = poi !== undefined && destinationId === poi.id
+
+  let status = ""
+  if (guiding) {
+    if (arrived) status = "You have arrived"
+    else if (remaining === null) status = "Finding a route"
+    else status = `${formatDistance(remaining, metersPerUnit)} to go`
+  }
 
   return (
     <AnimatePresence>
@@ -40,6 +60,18 @@ export default function PoiCard({ pois }: { pois: Poi[] }) {
               ))}
             </div>
           )}
+
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <span className="nm-value">{status}</span>
+            <button
+              type="button"
+              className="nm-action"
+              onClick={() => (guiding ? stop() : start(poi.id))}
+            >
+              <Navigation size={12} />
+              {guiding ? "Stop" : "Guide me"}
+            </button>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

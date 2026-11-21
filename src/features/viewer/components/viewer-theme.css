@@ -196,3 +196,15 @@
   box-shadow: 0 0 0 1px rgba(5, 16, 15, 0.6);
   pointer-events: none;
 }
+
+.nm-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font: 600 11px "Geist Variable", system-ui, sans-serif;
+  color: #05100f;
+  background: var(--nm-accent);
+  border-radius: 999px;
+  cursor: pointer;
+}

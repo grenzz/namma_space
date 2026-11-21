@@ -33,4 +33,6 @@ export interface VenueConfig {
   walkable: Vec2[]
   obstacles: Vec2[][]
   pois: Poi[]
+  /** Real world meters per model unit, set once the model is calibrated against a known length */
+  metersPerUnit?: number
 }
