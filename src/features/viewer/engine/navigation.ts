@@ -15,6 +15,12 @@ export interface NavGrid {
   rows: number;
   /** 1 where the player centre may stand, 0 otherwise */
   free: Uint8Array;
+  /** Search buffers reused by every route so a large venue does not allocate on each update */
+  g: Float32Array;
+  parent: Int32Array;
+  seen: Uint32Array;
+  closed: Uint32Array;
+  stamp: number;
 }
 
 export interface Route {
@@ -27,7 +33,19 @@ export interface Route {
 }
 
 const DEFAULT_CELL = 0.1;
+// Bigger venues get coarser cells so the grid stays small enough to build and search quickly
+const MAX_CELLS = 250_000;
 const MAX_SNAP_CELLS = 80;
+
+function emptyBuffers(size: number) {
+  return {
+    g: new Float32Array(size),
+    parent: new Int32Array(size),
+    seen: new Uint32Array(size),
+    closed: new Uint32Array(size),
+    stamp: 0,
+  };
+}
 
 /** Safe to stand on, with the player radius plus a margin for the grid resolution */
 function isFreeExact(
@@ -47,16 +65,17 @@ function isFreeExact(
   return true;
 }
 
-export function createNavGrid(config: NavConfig, cell = DEFAULT_CELL): NavGrid {
+export function createNavGrid(config: NavConfig, cell?: number): NavGrid {
   const { walkable } = config;
   if (walkable.length < 3) {
     return {
-      cell,
+      cell: cell ?? DEFAULT_CELL,
       minX: 0,
       minZ: 0,
       cols: 0,
       rows: 0,
       free: new Uint8Array(0),
+      ...emptyBuffers(0),
     };
   }
 
@@ -71,19 +90,33 @@ export function createNavGrid(config: NavConfig, cell = DEFAULT_CELL): NavGrid {
     maxZ = Math.max(maxZ, z);
   }
 
-  const cols = Math.ceil((maxX - minX) / cell);
-  const rows = Math.ceil((maxZ - minZ) / cell);
+  let size = cell ?? DEFAULT_CELL;
+  if (cell === undefined) {
+    const cells = ((maxX - minX) / size) * ((maxZ - minZ) / size);
+    if (cells > MAX_CELLS) size *= Math.sqrt(cells / MAX_CELLS);
+  }
+
+  const cols = Math.max(1, Math.ceil((maxX - minX) / size));
+  const rows = Math.max(1, Math.ceil((maxZ - minZ) / size));
   const free = new Uint8Array(cols * rows);
-  const clearance = config.radius + cell * 0.7;
+  const clearance = config.radius + size * 0.7;
 
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
-      const x = minX + (col + 0.5) * cell;
-      const z = minZ + (row + 0.5) * cell;
+      const x = minX + (col + 0.5) * size;
+      const z = minZ + (row + 0.5) * size;
       free[col + row * cols] = isFreeExact(config, clearance, x, z) ? 1 : 0;
     }
   }
-  return { cell, minX, minZ, cols, rows, free };
+  return {
+    cell: size,
+    minX,
+    minZ,
+    cols,
+    rows,
+    free,
+    ...emptyBuffers(cols * rows),
+  };
 }
 
 function cellIndex(grid: NavGrid, x: number, z: number) {
@@ -122,25 +155,34 @@ function nearestFreeCell(grid: NavGrid, x: number, z: number): number {
   let best = -1;
   let bestDist = Infinity;
   let foundRing = -1;
+
+  const check = (col: number, row: number, ring: number) => {
+    if (col < 0 || row < 0 || col >= grid.cols || row >= grid.rows) return;
+    const index = col + row * grid.cols;
+    if (grid.free[index] !== 1) return;
+    const [cx, cz] = cellCenter(grid, index);
+    const d = Math.hypot(cx - x, cz - z);
+    if (d < bestDist) {
+      bestDist = d;
+      best = index;
+      if (foundRing < 0) foundRing = ring;
+    }
+  };
+
   for (let ring = 0; ring <= MAX_SNAP_CELLS; ring++) {
     if (foundRing >= 0 && ring > Math.ceil(foundRing * 1.42) + 1) break;
-    for (let dr = -ring; dr <= ring; dr++) {
-      for (let dc = -ring; dc <= ring; dc++) {
-        if (Math.max(Math.abs(dr), Math.abs(dc)) !== ring) continue;
-        const col = clampCol + dc;
-        const row = clampRow + dr;
-        if (col < 0 || row < 0 || col >= grid.cols || row >= grid.rows)
-          continue;
-        const index = col + row * grid.cols;
-        if (grid.free[index] !== 1) continue;
-        const [cx, cz] = cellCenter(grid, index);
-        const d = Math.hypot(cx - x, cz - z);
-        if (d < bestDist) {
-          bestDist = d;
-          best = index;
-          if (foundRing < 0) foundRing = ring;
-        }
-      }
+    if (ring === 0) {
+      check(clampCol, clampRow, 0);
+      continue;
+    }
+    // Only the cells on the edge of this ring, the inside was covered by smaller rings
+    for (let d = -ring; d <= ring; d++) {
+      check(clampCol + d, clampRow - ring, ring);
+      check(clampCol + d, clampRow + ring, ring);
+    }
+    for (let d = -ring + 1; d <= ring - 1; d++) {
+      check(clampCol - ring, clampRow + d, ring);
+      check(clampCol + ring, clampRow + d, ring);
     }
   }
   return best;
@@ -242,15 +284,23 @@ const NEIGHBORS: [number, number, number][] = [
 
 /** Shortest walkable route between two world points, or null when none exists */
 export function findRoute(grid: NavGrid, from: Vec2, to: Vec2): Route | null {
+  if (
+    !Number.isFinite(from[0]) ||
+    !Number.isFinite(from[1]) ||
+    !Number.isFinite(to[0]) ||
+    !Number.isFinite(to[1])
+  ) {
+    return null;
+  }
   const start = nearestFreeCell(grid, from[0], from[1]);
   const goal = nearestFreeCell(grid, to[0], to[1]);
   if (start < 0 || goal < 0) return null;
 
   const { cols } = grid;
-  const total = grid.cols * grid.rows;
-  const g = new Float32Array(total).fill(Infinity);
-  const parent = new Int32Array(total).fill(-1);
-  const closed = new Uint8Array(total);
+  // A new stamp marks every buffer entry from earlier routes as unused, so nothing needs clearing
+  const stamp = ++grid.stamp;
+  const { g, parent, seen, closed } = grid;
+  const score = (i: number) => (seen[i] === stamp ? g[i] : Infinity);
 
   const goalCol = goal % cols;
   const goalRow = Math.floor(goal / cols);
@@ -261,14 +311,16 @@ export function findRoute(grid: NavGrid, from: Vec2, to: Vec2): Route | null {
   };
 
   const heap = createHeap();
+  seen[start] = stamp;
   g[start] = 0;
+  parent[start] = -1;
   heap.push(heuristic(start), start);
 
   let reached = false;
   while (heap.size() > 0) {
     const current = heap.pop();
-    if (closed[current]) continue;
-    closed[current] = 1;
+    if (closed[current] === stamp) continue;
+    closed[current] = stamp;
     if (current === goal) {
       reached = true;
       break;
@@ -281,7 +333,7 @@ export function findRoute(grid: NavGrid, from: Vec2, to: Vec2): Route | null {
       const nr = row + dr;
       if (nc < 0 || nr < 0 || nc >= cols || nr >= grid.rows) continue;
       const next = nc + nr * cols;
-      if (grid.free[next] !== 1 || closed[next]) continue;
+      if (grid.free[next] !== 1 || closed[next] === stamp) continue;
       // No cutting corners through the gap between two blocked cells
       if (dc !== 0 && dr !== 0) {
         if (
@@ -291,7 +343,8 @@ export function findRoute(grid: NavGrid, from: Vec2, to: Vec2): Route | null {
           continue;
       }
       const candidate = g[current] + cost;
-      if (candidate < g[next]) {
+      if (candidate < score(next)) {
+        seen[next] = stamp;
         g[next] = candidate;
         parent[next] = current;
         heap.push(candidate + heuristic(next), next);

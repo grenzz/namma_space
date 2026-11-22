@@ -1,21 +1,27 @@
 import { create } from "zustand";
 
-interface NavState {
-  destinationId: string | null;
+interface NavProgress {
   /** Distance left on the current route in world units, null while unknown */
   remaining: number | null;
-  arrived: boolean;
+  /** True when no walkable route could be found from here */
+  failed: boolean;
+  /** True when the place is not on walkable floor and the route ends at the nearest spot */
+  snapped: boolean;
+}
+
+interface NavState extends NavProgress {
+  destinationId: string | null;
   start: (id: string) => void;
   stop: () => void;
-  setProgress: (remaining: number | null, arrived: boolean) => void;
+  setProgress: (progress: NavProgress) => void;
 }
+
+const IDLE: NavProgress = { remaining: null, failed: false, snapped: false };
 
 export const useNavStore = create<NavState>((set) => ({
   destinationId: null,
-  remaining: null,
-  arrived: false,
-  start: (destinationId) =>
-    set({ destinationId, remaining: null, arrived: false }),
-  stop: () => set({ destinationId: null, remaining: null, arrived: false }),
-  setProgress: (remaining, arrived) => set({ remaining, arrived }),
+  ...IDLE,
+  start: (destinationId) => set({ destinationId, ...IDLE }),
+  stop: () => set({ destinationId: null, ...IDLE }),
+  setProgress: (progress) => set(progress),
 }));

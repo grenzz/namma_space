@@ -3,19 +3,47 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Search } from "lucide-react";
 import type { Poi } from "@/features/venues/types";
 import { isTyping } from "@/features/viewer/engine/dom";
+import { live } from "@/features/viewer/engine/liveState";
+import type { SpatialIndex } from "@/features/viewer/engine/spatialIndex";
 import { searchPois } from "@/features/viewer/search";
+import { formatDistance } from "./PoiCard";
 import { useNavStore } from "@/features/viewer/store/navStore";
 import { usePoiStore } from "@/features/viewer/store/poiStore";
 import { useUiStore } from "@/features/viewer/store/uiStore";
 
-export default function SearchPanel({ pois }: { pois: Poi[] }) {
+export default function SearchPanel({
+  pois,
+  index,
+  metersPerUnit,
+}: {
+  pois: Poi[];
+  index: SpatialIndex;
+  metersPerUnit?: number;
+}) {
   const open = useUiStore((s) => s.searchOpen);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const results = useMemo(() => searchPois(pois, query), [pois, query]);
+  // Distances are taken from where the player stood when search opened
+  const distances = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!open) return map;
+    for (const n of index.nearest(live.x, live.z, pois.length))
+      map.set(n.poi.id, n.distance);
+    return map;
+  }, [open, index, pois]);
+
+  const results = useMemo(() => {
+    const found = searchPois(pois, query);
+    if (query.trim()) return found;
+    // With nothing typed, show the closest places first
+    return [...found].sort(
+      (a, b) =>
+        (distances.get(a.id) ?? Infinity) - (distances.get(b.id) ?? Infinity),
+    );
+  }, [pois, query, distances]);
 
   const openSearch = () => {
     // Free the cursor first so the panel can be used with the mouse as well
@@ -169,7 +197,11 @@ export default function SearchPanel({ pois }: { pois: Poi[] }) {
                     onClick={() => choose(poi, false)}
                   >
                     <span className="nm-search-name">{poi.name}</span>
-                    <span className="nm-search-category">{poi.category}</span>
+                    <span className="nm-search-category">
+                      {poi.category}
+                      {distances.has(poi.id) &&
+                        ` · ${formatDistance(distances.get(poi.id)!, metersPerUnit)}`}
+                    </span>
                   </button>
                   <button
                     type="button"

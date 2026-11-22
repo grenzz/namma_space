@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Poi, Vec2 } from "@/features/venues/types";
 import { pointInPolygon } from "./collision";
+import { polygonArea, type SpatialIndex } from "./spatialIndex";
 
 const DEFAULT_PIN_HEIGHT = 1.2;
 // How close to the crosshair a pin must be, in NDC units where the screen height is 2
@@ -34,14 +35,6 @@ export function floorPointFromScreen(
   floorPlane.constant = -floorY;
   raycaster.setFromCamera(ndcPoint.set(ndcX, ndcY), camera);
   return raycaster.ray.intersectPlane(floorPlane, hit) ? [hit.x, hit.z] : null;
-}
-
-function polygonArea(poly: Vec2[]) {
-  let sum = 0;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    sum += poly[j][0] * poly[i][1] - poly[i][0] * poly[j][1];
-  }
-  return Math.abs(sum) / 2;
 }
 
 /** The POI whose zone contains the point, preferring the smallest zone when zones overlap */
@@ -82,16 +75,20 @@ export function poiNearScreenPoint(
   return best;
 }
 
-/** Pin first, then the zone under the same point on the floor */
+/** Pin first, then the zone under the same point on the floor, using the index when one is given */
 export function resolvePick(
   pois: Poi[],
   camera: THREE.Camera,
   ndcX: number,
   ndcY: number,
   floorY: number,
+  index?: SpatialIndex,
 ): Poi | null {
   const pin = poiNearScreenPoint(pois, camera, ndcX, ndcY, floorY);
   if (pin) return pin;
   const floor = floorPointFromScreen(camera, ndcX, ndcY, floorY);
-  return floor ? poiAtFloorPoint(pois, floor) : null;
+  if (!floor) return null;
+  return index
+    ? (index.zonesAt(floor[0], floor[1])[0] ?? null)
+    : poiAtFloorPoint(pois, floor);
 }

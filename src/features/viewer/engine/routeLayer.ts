@@ -2,13 +2,15 @@ import * as THREE from "three";
 import type { Vec2, VenueConfig } from "@/features/venues/types";
 import { useNavStore } from "@/features/viewer/store/navStore";
 import { usePoiStore } from "@/features/viewer/store/poiStore";
+import { useUiStore } from "@/features/viewer/store/uiStore";
 import { isTyping } from "./dom";
-import { createNavGrid, findRoute } from "./navigation";
+import { live } from "./liveState";
+import { findRoute, type NavGrid } from "./navigation";
 
 const REROUTE_MS = 250;
 const REROUTE_MOVE = 0.15;
-const ARRIVE_DIST = 0.6;
-const LEAVE_DIST = 1.2;
+// Checked every frame, so even a sprint cannot skip past the destination between route updates
+const ARRIVE_DIST = 0.8;
 const RIBBON_WIDTH = 0.12;
 const LIFT = 0.03;
 const COLOR = 0x5eead4;
@@ -75,13 +77,9 @@ export function createRouteLayer(
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera,
   config: VenueConfig,
+  grid: NavGrid,
 ) {
   const pois = config.pois ?? [];
-  const grid = createNavGrid({
-    walkable: config.walkable,
-    obstacles: config.obstacles,
-    radius: config.playerRadius,
-  });
 
   // A hand placed POI can end up sealed off by obstacles, so say so early while authoring
   if (import.meta.env.DEV) {
@@ -118,17 +116,24 @@ export function createRouteLayer(
   let lastTime = 0;
   let lastX = 0;
   let lastZ = 0;
-  let arrived = false;
 
   const hide = () => {
     mesh.visible = false;
+    live.route = null;
   };
+
+  /** Guidance ends by itself once the player is there */
+  function arrive(name: string) {
+    useUiStore.getState().showToast(`You have arrived at ${name}`);
+    useNavStore.getState().stop();
+    lastDest = null;
+    hide();
+  }
 
   function update() {
     const nav = useNavStore.getState();
     if (!nav.destinationId) {
       lastDest = null;
-      arrived = false;
       hide();
       return;
     }
@@ -139,9 +144,14 @@ export function createRouteLayer(
       return;
     }
 
-    const now = performance.now();
     const x = camera.position.x;
     const z = camera.position.z;
+    if (Math.hypot(x - poi.position[0], z - poi.position[1]) <= ARRIVE_DIST) {
+      arrive(poi.name);
+      return;
+    }
+
+    const now = performance.now();
     if (
       nav.destinationId === lastDest &&
       (now - lastTime < REROUTE_MS ||
@@ -154,19 +164,17 @@ export function createRouteLayer(
     lastX = x;
     lastZ = z;
 
-    const straight = Math.hypot(x - poi.position[0], z - poi.position[1]);
-    if (straight <= ARRIVE_DIST) arrived = true;
-    else if (straight >= LEAVE_DIST) arrived = false;
-    if (arrived) {
-      hide();
-      if (!nav.arrived) nav.setProgress(0, true);
-      return;
-    }
-
     const route = findRoute(grid, [x, z], poi.position);
     if (!route) {
       hide();
-      nav.setProgress(null, false);
+      if (!nav.failed)
+        nav.setProgress({ remaining: null, failed: true, snapped: false });
+      return;
+    }
+
+    // A place that is not on walkable floor is reached at the end of its route instead
+    if (route.length <= ARRIVE_DIST) {
+      arrive(poi.name);
       return;
     }
 
@@ -177,10 +185,16 @@ export function createRouteLayer(
       config.floorHeight + LIFT,
     );
     mesh.visible = true;
+    live.route = route.points;
 
     const remaining = Math.round(route.length * 10) / 10;
-    if (nav.remaining !== remaining || nav.arrived)
-      nav.setProgress(remaining, false);
+    if (
+      nav.remaining !== remaining ||
+      nav.failed ||
+      nav.snapped !== route.snapped
+    ) {
+      nav.setProgress({ remaining, failed: false, snapped: route.snapped });
+    }
   }
 
   // G starts or stops guidance to the selected POI
@@ -202,8 +216,9 @@ export function createRouteLayer(
     scene.remove(mesh);
     mesh.geometry.dispose();
     material.dispose();
+    live.route = null;
     useNavStore.getState().stop();
   }
 
-  return { update, dispose, grid };
+  return { update, dispose };
 }

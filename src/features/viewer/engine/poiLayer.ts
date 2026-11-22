@@ -3,6 +3,7 @@ import type { VenueConfig } from "@/features/venues/types";
 import { usePoiStore } from "@/features/viewer/store/poiStore";
 import { isTyping } from "./dom";
 import { pinWorldPosition, resolvePick } from "./picking";
+import type { SpatialIndex } from "./spatialIndex";
 
 // Pins farther than this from the camera are hidden, since the splat has no depth to hide them behind walls
 const MAX_PIN_DISTANCE = 12;
@@ -11,6 +12,7 @@ export function createPoiLayer(
   container: HTMLElement,
   camera: THREE.PerspectiveCamera,
   config: VenueConfig,
+  index: SpatialIndex,
 ) {
   const pois = config.pois ?? [];
   const { select } = usePoiStore.getState();
@@ -43,9 +45,14 @@ export function createPoiLayer(
   const world = new THREE.Vector3();
   const screen = new THREE.Vector3();
 
-  const syncSelection = (state: { selectedId: string | null }) => {
-    for (const { poi, el } of pins)
+  const syncSelection = (state: {
+    selectedId: string | null;
+    hoveredId: string | null;
+  }) => {
+    for (const { poi, el } of pins) {
       el.dataset.selected = String(poi.id === state.selectedId);
+      el.dataset.hovered = String(poi.id === state.hoveredId);
+    }
   };
   syncSelection(usePoiStore.getState());
   const unsubscribe = usePoiStore.subscribe(syncSelection);
@@ -54,10 +61,20 @@ export function createPoiLayer(
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.code !== "KeyE" || e.repeat || isTyping(e.target)) return;
     if (document.pointerLockElement === null) return;
-    const found = resolvePick(pois, camera, 0, 0, config.floorHeight);
+    const found = resolvePick(pois, camera, 0, 0, config.floorHeight, index);
     select(found ? found.id : null);
   };
   window.addEventListener("keydown", onKeyDown);
+
+  function updateHover() {
+    const { hoveredId, setHovered } = usePoiStore.getState();
+    const found =
+      document.pointerLockElement !== null
+        ? resolvePick(pois, camera, 0, 0, config.floorHeight, index)
+        : null;
+    const next = found ? found.id : null;
+    if (next !== hoveredId) setHovered(next);
+  }
 
   function update() {
     const width = container.clientWidth;
@@ -81,6 +98,7 @@ export function createPoiLayer(
       const y = (-screen.y * 0.5 + 0.5) * height;
       el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
+    updateHover();
   }
 
   function dispose() {
@@ -88,6 +106,7 @@ export function createPoiLayer(
     unsubscribe();
     root.remove();
     select(null);
+    usePoiStore.getState().setHovered(null);
   }
 
   return { update, dispose };

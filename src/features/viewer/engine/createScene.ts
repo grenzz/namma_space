@@ -6,6 +6,9 @@ import { createPolygonLine } from "./debugDraw";
 import { createPoiLayer } from "./poiLayer";
 import { createRouteLayer } from "./routeLayer";
 import { createCameraTransition } from "./cameraTransition";
+import { createNavGrid, isFree, nearestFreePoint } from "./navigation";
+import { createSpatialIndex } from "./spatialIndex";
+import { live, resetLive } from "./liveState";
 import type { VenueConfig } from "@/features/venues/types";
 import Stats from "three/examples/jsm/libs/stats.module.js";
 import { useOverlayStore } from "@/features/viewer/store/overlayStore";
@@ -18,16 +21,28 @@ export interface SceneContext {
   dispose: () => void;
 }
 
+export interface SceneHooks {
+  /** Called when the browser takes the graphics context away, for example after a GPU reset */
+  onContextLost?: () => void;
+}
+
 const EYE_HEIGHT = 0.8;
 
 export function createScene(
   container: HTMLElement,
   config: VenueConfig,
+  hooks: SceneHooks = {},
 ): SceneContext {
   const renderer = new THREE.WebGLRenderer({ antialias: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
+
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    hooks.onContextLost?.();
+  };
+  renderer.domElement.addEventListener("webglcontextlost", onContextLost);
 
   const scene = new THREE.Scene();
   const spark = new SparkRenderer({ renderer });
@@ -35,13 +50,27 @@ export function createScene(
 
   const camera = new THREE.PerspectiveCamera(
     70,
-    container.clientWidth / container.clientHeight,
+    container.clientWidth / Math.max(container.clientHeight, 1),
     0.01,
     1000,
   );
 
+  const nav = createNavGrid({
+    walkable: config.walkable,
+    obstacles: config.obstacles,
+    radius: config.playerRadius,
+  });
+  const index = createSpatialIndex(config.pois ?? []);
+
+  // A start point inside a wall or outside the floor would leave the player stuck, so move it onto the floor
+  let [startX, startY, startZ] = config.startPosition;
+  if (nav.cols > 0 && !isFree(nav, startX, startZ)) {
+    const spot = nearestFreePoint(nav, startX, startZ);
+    if (spot) [startX, startZ] = spot;
+  }
+
   const movement = createMovement(camera, renderer.domElement, {
-    start: config.startPosition,
+    start: [startX, startY, startZ],
     floorHeight: config.floorHeight,
     eyeHeight: EYE_HEIGHT,
     collision: {
@@ -51,13 +80,9 @@ export function createScene(
     },
   });
 
-  const poiLayer = createPoiLayer(container, camera, config);
-  const routeLayer = createRouteLayer(scene, camera, config);
-  const transition = createCameraTransition(
-    camera,
-    config.pois ?? [],
-    routeLayer.grid,
-  );
+  const poiLayer = createPoiLayer(container, camera, config, index);
+  const routeLayer = createRouteLayer(scene, camera, config, nav);
+  const transition = createCameraTransition(camera, config.pois ?? [], nav);
 
   // Recapture the mouse once search is done, the key press that chose a result counts as the click
   const unsubscribeUi = useUiStore.subscribe((state, prev) => {
@@ -103,12 +128,14 @@ export function createScene(
   const stopRecorder = import.meta.env.DEV ? createRecorder(camera) : undefined;
 
   const onResize = () => {
+    if (!container.clientWidth || !container.clientHeight) return;
     camera.aspect = container.clientWidth / container.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(container.clientWidth, container.clientHeight);
   };
   window.addEventListener("resize", onResize);
 
+  const facing = new THREE.Vector3();
   let last = 0;
   renderer.setAnimationLoop((time) => {
     const dt = Math.min((time - last) / 1000, 0.05);
@@ -116,6 +143,16 @@ export function createScene(
     if (!transition.update()) movement.update(dt);
     poiLayer.update();
     routeLayer.update();
+
+    live.x = camera.position.x;
+    live.z = camera.position.z;
+    camera.getWorldDirection(facing);
+    const flat = Math.hypot(facing.x, facing.z);
+    if (flat > 1e-6) {
+      live.dirX = facing.x / flat;
+      live.dirZ = facing.z / flat;
+    }
+
     stats.update();
     renderer.render(scene, camera);
   });
@@ -123,6 +160,7 @@ export function createScene(
   const dispose = () => {
     renderer.setAnimationLoop(null);
     window.removeEventListener("resize", onResize);
+    renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
     unsubscribeOverlays();
     stopRecorder?.();
     unsubscribeUi();
@@ -131,6 +169,7 @@ export function createScene(
     useUiStore.getState().closeSearch();
     poiLayer.dispose();
     movement.dispose();
+    resetLive();
     renderer.dispose();
     renderer.domElement.remove();
     stats.dom.remove();

@@ -9,6 +9,7 @@ const rows: { keys: string[]; label: string }[] = [
   { keys: ["E"], label: "Inspect what you look at" },
   { keys: ["F"], label: "Search places" },
   { keys: ["G"], label: "Guide to selected place" },
+  { keys: ["M"], label: "Minimap" },
   { keys: ["Esc"], label: "Release cursor" },
 ];
 
