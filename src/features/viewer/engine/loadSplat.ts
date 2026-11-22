@@ -18,6 +18,7 @@ export async function loadSplat(
   let received = 0;
 
   while (true) {
+    await new Promise((r) => setTimeout(r, 15)); // TEMP: slow the download to test the loader
     const { done, value } = await reader.read();
     if (done) break;
     chunks.push(value);

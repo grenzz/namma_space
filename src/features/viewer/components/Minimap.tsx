@@ -15,6 +15,8 @@ const SIZE = 168;
 export default function Minimap({ config }: { config: VenueConfig }) {
   const visible = useUiStore((s) => s.minimapVisible);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Read by the draw loop, so hovering never re-renders the component
+  const hoveredRef = useRef<string | null>(null);
   const view = useMemo(
     () => computeView(config.walkable, SIZE, SIZE),
     [config.walkable],
@@ -53,6 +55,7 @@ export default function Minimap({ config }: { config: VenueConfig }) {
           dirZ: live.dirZ,
           route: live.route,
           selectedId: usePoiStore.getState().selectedId,
+          hoveredId: hoveredRef.current,
         },
         SIZE,
         SIZE,
@@ -66,15 +69,29 @@ export default function Minimap({ config }: { config: VenueConfig }) {
 
   if (!visible || !view) return null;
 
-  const onClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const poiUnderPointer = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const poi = poiAtCanvasPoint(
+    return poiAtCanvasPoint(
       config.pois ?? [],
       view,
       e.clientX - rect.left,
       e.clientY - rect.top,
     );
+  };
+
+  const onClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const poi = poiUnderPointer(e);
     if (poi) usePoiStore.getState().select(poi.id);
+  };
+
+  const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const poi = poiUnderPointer(e);
+    hoveredRef.current = poi?.id ?? null;
+    e.currentTarget.style.cursor = poi ? "pointer" : "default";
+  };
+
+  const onLeave = () => {
+    hoveredRef.current = null;
   };
 
   return (
@@ -83,6 +100,8 @@ export default function Minimap({ config }: { config: VenueConfig }) {
         ref={canvasRef}
         style={{ width: SIZE, height: SIZE }}
         onClick={onClick}
+        onMouseMove={onMove}
+        onMouseLeave={onLeave}
       />
     </div>
   );

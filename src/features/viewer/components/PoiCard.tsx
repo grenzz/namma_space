@@ -54,7 +54,7 @@ export default function PoiCard({ venueId, pois, metersPerUnit }: Props) {
       {poi && (
         <motion.div
           key={poi.id}
-          className="nm-glass absolute bottom-6 left-6 z-30 w-72 px-5 py-4"
+          className="nm-glass absolute bottom-6 left-6 z-[var(--z-hud)] w-72 px-5 py-4"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
@@ -62,9 +62,7 @@ export default function PoiCard({ venueId, pois, metersPerUnit }: Props) {
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="nm-label" style={{ color: "var(--nm-accent)" }}>
-                {poi.category}
-              </p>
+              <p className="nm-label">{poi.category}</p>
               <h2 className="mt-1 text-[18px] font-semibold tracking-tight">
                 {poi.name}
               </h2>

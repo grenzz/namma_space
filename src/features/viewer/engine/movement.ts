@@ -6,6 +6,9 @@ import { isTyping } from "./dom";
 
 interface Options {
   start: Vec3;
+  /** Look angles on arrival in degrees, see VenueConfig */
+  yaw?: number;
+  pitch?: number;
   floorHeight: number;
   eyeHeight: number;
   collision?: CollisionMap;
@@ -30,13 +33,31 @@ export function createMovement(
     options.floorHeight + options.eyeHeight,
     options.start[2],
   );
+  // YXZ keeps the horizon level, the same order the mouse look uses
+  camera.rotation.order = "YXZ";
+  camera.rotation.set(
+    THREE.MathUtils.degToRad(options.pitch ?? 0),
+    THREE.MathUtils.degToRad(options.yaw ?? 0),
+    0,
+  );
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTyping(e.target)) return;
     keys.add(e.code);
     if (e.code === "KeyP") {
+      // Prints the current view as config lines, paste them into config.json
       const p = camera.position;
-      console.log(`"startPosition": [${p.x.toFixed(2)}, 0, ${p.z.toFixed(2)}]`);
+      const look = new THREE.Euler(0, 0, 0, "YXZ").setFromQuaternion(
+        camera.quaternion,
+      );
+      const deg = (r: number) => THREE.MathUtils.radToDeg(r).toFixed(1);
+      console.log(
+        [
+          `"startPosition": [${p.x.toFixed(2)}, 0, ${p.z.toFixed(2)}],`,
+          `"startYaw": ${deg(look.y)},`,
+          `"startPitch": ${deg(look.x)},`,
+        ].join("\n"),
+      );
     }
   };
   const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code);

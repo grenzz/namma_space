@@ -104,4 +104,4 @@ bun install && bun run dev
 
 ## Credits and licences
 
-Built on open-source work, used under their licences (details in [`NOTICE.md`](NOTICE.md)): COLMAP, OpenSplat, the Inria `gaussian-splatting` conversion script, and for the viewer Three.js, Spark, React, Vite, Tailwind CSS and Zustand.
+Built on open-source work, used under their own licences: COLMAP, OpenSplat, the Inria `gaussian-splatting` conversion script, and for the viewer Three.js, Spark, React, Vite, Tailwind CSS and Zustand.

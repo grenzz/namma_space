@@ -1,0 +1,372 @@
+.es {
+  --es-block: #f59a8a;
+  min-height: 100%;
+  padding: 12px;
+  background: #030a0a;
+  color: var(--nm-text);
+  font-family: "Geist Variable", system-ui, sans-serif;
+}
+.es-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 24px);
+  overflow: hidden;
+  border: 1px solid var(--nm-border);
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      110% 70% at 50% 115%,
+      rgba(94, 234, 212, 0.26),
+      transparent 62%
+    ),
+    #050e0e;
+}
+.es :is(a, button):focus-visible {
+  outline: 2px solid var(--nm-accent);
+  outline-offset: 3px;
+}
+
+.es-nav {
+  position: relative;
+  z-index: 3;
+  padding: 20px 24px;
+}
+.es-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--nm-text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.es-brand img {
+  height: 26px;
+  width: auto;
+}
+
+.es-body {
+  position: relative;
+  z-index: 2;
+  width: min(1120px, 92%);
+  margin: auto;
+  padding: 8px 0 clamp(40px, 9vh, 96px);
+}
+
+/* The scene */
+.es-map {
+  position: relative;
+  margin-bottom: clamp(20px, 4vh, 44px);
+}
+.es-stage {
+  aspect-ratio: 1000 / 300;
+}
+.es-stage svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.es-road,
+.es-lit {
+  fill: none;
+  stroke-linecap: round;
+}
+.es-road {
+  stroke: rgba(94, 234, 212, 0.3);
+  stroke-width: 2;
+  stroke-dasharray: 2 9;
+}
+.es-lit {
+  stroke: var(--nm-accent);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 6px rgba(94, 234, 212, 0.6));
+}
+.es-panel rect {
+  fill: #061616;
+  stroke: var(--nm-border);
+  stroke-width: 1.5;
+  transition:
+    stroke 0.4s,
+    filter 0.4s;
+}
+.es-floor {
+  fill: rgba(255, 255, 255, 0.1);
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.es-obstacle {
+  fill: rgba(0, 0, 0, 0.55);
+}
+.es-spot {
+  fill: rgba(255, 255, 255, 0.75);
+}
+.es-place {
+  opacity: 0;
+  fill: var(--nm-accent);
+  transition: opacity 0.4s;
+}
+.es-place-ring {
+  fill: rgba(94, 234, 212, 0.18);
+  stroke: var(--nm-accent);
+  stroke-width: 1.5;
+}
+.es-end {
+  fill: none;
+  stroke: var(--es-block);
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+  opacity: 0.55;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.es-dot circle:last-child {
+  fill: var(--nm-accent);
+  filter: drop-shadow(0 0 8px rgba(94, 234, 212, 0.9));
+  transition: fill 0.4s;
+}
+.es-halo {
+  fill: rgba(94, 234, 212, 0.16);
+  transition: fill 0.4s;
+}
+
+/* The dot reaches the place: the map lights up and the place is marked */
+.es-stage:is([data-phase="arrived"], [data-phase="lost"], [data-phase="done"])
+  .es-panel
+  rect {
+  stroke: var(--nm-accent);
+  filter: drop-shadow(0 0 14px rgba(94, 234, 212, 0.35));
+}
+.es-stage:is([data-phase="arrived"], [data-phase="lost"], [data-phase="done"])
+  .es-place {
+  opacity: 1;
+}
+/* After the place the route is only dotted and the dot turns coral: it is lost */
+.es-stage:is([data-phase="lost"], [data-phase="done"])
+  .es-dot
+  circle:last-child {
+  fill: var(--es-block);
+  filter: drop-shadow(0 0 8px rgba(245, 154, 138, 0.9));
+}
+.es-stage:is([data-phase="lost"], [data-phase="done"]) .es-halo {
+  fill: rgba(245, 154, 138, 0.28);
+}
+.es-stage[data-phase="done"] .es-end {
+  opacity: 1;
+  animation: es-knock 0.5s ease-out;
+}
+@keyframes es-knock {
+  50% {
+    transform: scale(1.5);
+  }
+}
+
+/* The home icon the route starts from, with the site name under it */
+.es-home {
+  position: absolute;
+  left: 7%;
+  top: 21.33%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 60%;
+  color: var(--nm-text);
+  text-decoration: none;
+  transform: translate(-22px, -22px);
+}
+.es-home-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(94, 234, 212, 0.6);
+  border-radius: 999px;
+  background: var(--nm-bg);
+  color: var(--nm-accent);
+  box-shadow: 0 0 30px rgba(94, 234, 212, 0.2);
+  transition: transform 0.2s;
+}
+.es-home:hover .es-home-icon {
+  transform: translateY(-1px);
+}
+.es-site {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Labels sit over the scene in HTML so the text keeps its size on small screens */
+.es-tag {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  max-width: min(220px, 36%);
+  padding: 7px 12px;
+  border: 1px solid var(--nm-border);
+  border-radius: 10px;
+  background: var(--nm-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--nm-muted);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.es-tag b {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nm-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.es-tag i {
+  font-style: normal;
+}
+.es-tag-stop {
+  left: 55.5%;
+  top: 77%;
+}
+.es-tag-goal {
+  left: 92%;
+  top: 23%;
+  transition:
+    border-color 0.5s,
+    box-shadow 0.5s;
+}
+.es-map:has(.es-stage[data-phase="done"]) .es-tag-goal {
+  border-color: var(--es-block);
+}
+.es-map:has(.es-stage[data-phase="done"]) .es-tag-goal b {
+  color: var(--es-block);
+}
+.es-tag-stop b {
+  color: var(--nm-accent);
+}
+
+/* The words */
+.es h1 {
+  max-width: 18ch;
+  margin: 0;
+  font-size: clamp(2.2rem, 6.4vw, 4.6rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.es-code {
+  color: var(--nm-muted);
+}
+.es-msg {
+  max-width: 46ch;
+  margin: 18px 0 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--nm-muted);
+}
+.es-detail {
+  display: inline-block;
+  max-width: min(60ch, 100%);
+  margin: 14px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--nm-border);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--nm-muted);
+  overflow-wrap: anywhere;
+}
+.es-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+.es-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.es-btn:hover {
+  transform: translateY(-1px);
+}
+.es-btn-main {
+  background: var(--nm-accent);
+  color: #031010;
+}
+.es-btn-main:hover {
+  box-shadow: 0 8px 30px rgba(94, 234, 212, 0.4);
+}
+.es-btn-alt {
+  background: #fff;
+  color: #000;
+}
+.es-btn-alt:hover {
+  box-shadow: 0 8px 30px rgba(255, 255, 255, 0.25);
+}
+
+/* The same floor grid as the home page */
+.es-grid {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 0;
+  height: 38%;
+  background:
+    linear-gradient(rgba(94, 234, 212, 0.16) 1px, transparent 1px) 0 0/60px 60px,
+    linear-gradient(90deg, rgba(94, 234, 212, 0.16) 1px, transparent 1px) 0
+      0/60px 60px;
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(transparent, #000 70%);
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .es-frame {
+    border-radius: 22px;
+  }
+  .es-nav {
+    padding: 16px 18px;
+  }
+  .es-tag {
+    padding: 5px 9px;
+  }
+  .es-tag i {
+    display: none;
+  }
+  .es-tag-goal {
+    left: 90%;
+  }
+  .es-actions .es-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .es-btn,
+  .es-panel rect,
+  .es-place,
+  .es-tag-goal {
+    transition: none;
+  }
+  .es-stage .es-end {
+    animation: none;
+  }
+}

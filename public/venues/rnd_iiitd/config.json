@@ -6,7 +6,10 @@
   "scale": 1.5,
   "position": [0, 0.85, 0],
   "floorHeight": 0,
-  "startPosition": [0, 0, 0],
+  "startPosition": [-0.19, 0, -0.01],
+  "startYaw": -177.3,
+  "startPitch": -6.4,
+  "loadingImage": "/venues/rnd_iiitd/load.jpg",
   "playerRadius": 0.3,
   "walkable": [
     [-6.8, 5.16],

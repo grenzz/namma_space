@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import logo from "@/assets/z1-logo.png";
 import OrbCloud from "./OrbCloud";
+import TechText from "@/components/TechText";
 import "./landing.css";
 
 const MODELS = "/models";
@@ -178,11 +179,21 @@ function Stage() {
   );
 }
 
+// How far above the top of the screen the section is allowed to start, as a share of the screen height
+const LEAD = 0.55;
+// Where each part of the scroll ends, as a share of the section's scroll distance (about 1.2 screens, see .lp-story)
+const TYPE_END = 0.66;
+const FADE_START = 0.72;
+const FADE_END = 0.95;
+
 // Scrolling through this section types the team name, then reveals the logo and slogan
 function Story() {
   const sec = useRef<HTMLElement>(null);
   const pane = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const [n, setN] = useState(0);
+  const [size, setSize] = useState(0);
+  const complete = n === WORD.length;
 
   useEffect(() => {
     const el = pane.current!;
@@ -193,41 +204,86 @@ function Story() {
     }
     let raf = 0;
     let last = -1;
-    const update = () => {
-      raf = 0;
+    let cur = -1;
+    let target = 0;
+    let prev = 0;
+
+    const read = () => {
       const r = sec.current!.getBoundingClientRect();
-      const p = clamp(
-        -r.top / Math.max(1, r.height - window.innerHeight),
+      const lead = window.innerHeight * LEAD;
+      return clamp(
+        (lead - r.top) / Math.max(1, r.height - window.innerHeight + lead),
         0,
         1,
       );
-      const k = Math.round(clamp(p / 0.5, 0, 1) * WORD.length);
+    };
+
+    // The scroll position is only a target, the page eases toward it so wheel steps never feel jumpy
+    const frame = (now: number) => {
+      raf = 0;
+      const dt = Math.min((now - prev) / 1000, 0.05);
+      prev = now;
+      target = read();
+      if (cur < 0) cur = target;
+      cur += (target - cur) * (1 - Math.exp(-dt * 9));
+      if (Math.abs(target - cur) < 0.0005) cur = target;
+
+      const k = Math.round(clamp(cur / TYPE_END, 0, 1) * WORD.length);
       if (k !== last) {
         last = k;
         setN(k);
       }
-      el.style.setProperty("--r", String(clamp((p - 0.55) / 0.25, 0, 1)));
+      el.style.setProperty(
+        "--r",
+        String(clamp((cur - FADE_START) / (FADE_END - FADE_START), 0, 1)),
+      );
+      if (cur !== target) raf = requestAnimationFrame(frame);
     };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
+    const wake = () => {
+      if (raf) return;
+      prev = performance.now();
+      raf = requestAnimationFrame(frame);
     };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    wake();
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("resize", wake);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("resize", wake);
     };
+  }, []);
+
+  // The effect draws on a canvas, so it needs the exact pixel size of the heading text
+  useEffect(() => {
+    const el = title.current!;
+    const measure = () =>
+      setSize(parseFloat(getComputedStyle(el).fontSize) || 0);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
   }, []);
 
   return (
     <section ref={sec} className="lp-story">
       <div ref={pane} className="lp-pane">
         <p className="lp-by">Built by team</p>
-        <h2 aria-label={WORD}>
+        <h2 ref={title} aria-label={WORD} data-tech={complete && size > 0}>
           <span aria-hidden="true">{WORD.slice(0, n)}</span>
           <i className="lp-caret" aria-hidden="true" />
+          {complete && size > 0 && (
+            <div className="lp-tech" aria-hidden="true">
+              <TechText
+                text={WORD}
+                fontSize={size}
+                fontWeight={600}
+                letterSpacing={-0.05}
+                color="#e6f4f1"
+                accentColor="#5eead4"
+                intro="none"
+              />
+            </div>
+          )}
         </h2>
         <br />
         <div className="lp-reveal">
@@ -270,8 +326,8 @@ export default function LandingPage() {
       <Story />
 
       <footer className="lp-foot">
-        <span>Zero0ne</span>
-        <span>Namma Space</span>
+        <span>Namma Space @ IITB</span>
+        <a href="https://techfest.org/competitions/nammaspace">https://techfest.org/competitions/nammaspace</a>
       </footer>
     </div>
   );

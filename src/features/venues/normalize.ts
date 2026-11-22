@@ -13,6 +13,9 @@ export interface NormalizedVenue {
 }
 
 const DEFAULT_RADIUS = 0.3;
+const MAX_PITCH = 89;
+const MIN_FOV = 20;
+const MAX_FOV = 120;
 
 const isNum = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
@@ -103,6 +106,35 @@ export function normalizeVenue(raw: unknown): NormalizedVenue {
     });
   }
 
+  const angle = (value: unknown, name: string, limit: number): number => {
+    if (value === undefined) return 0;
+    if (!isNum(value)) {
+      warn(`${name} must be a number of degrees, using 0`);
+      return 0;
+    }
+    return Math.min(limit, Math.max(-limit, value));
+  };
+
+  let startFov: number | undefined;
+  if (raw.startFov !== undefined) {
+    if (isNum(raw.startFov) && raw.startFov >= MIN_FOV && raw.startFov <= MAX_FOV) {
+      startFov = raw.startFov;
+    } else {
+      warn(
+        `startFov must be between ${MIN_FOV} and ${MAX_FOV} degrees, using the default`,
+      );
+    }
+  }
+
+  let loadingImage: string | undefined;
+  if (raw.loadingImage !== undefined) {
+    if (typeof raw.loadingImage === "string" && raw.loadingImage.trim() !== "") {
+      loadingImage = raw.loadingImage;
+    } else {
+      warn("loadingImage must be a path to an image, so it was ignored");
+    }
+  }
+
   const config: VenueConfig = {
     id,
     name,
@@ -112,6 +144,10 @@ export function normalizeVenue(raw: unknown): NormalizedVenue {
     position: vec3(raw.position, "position", [0, 0, 0]),
     floorHeight: isNum(raw.floorHeight) ? raw.floorHeight : 0,
     startPosition: vec3(raw.startPosition, "startPosition", [0, 0, 0]),
+    startYaw: angle(raw.startYaw, "startYaw", 360),
+    startPitch: angle(raw.startPitch, "startPitch", MAX_PITCH),
+    startFov,
+    loadingImage,
     playerRadius,
     walkable,
     obstacles,

@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useSearchParams } from "react-router-dom";
 import type { SplatMesh } from "@sparkjsdev/spark";
 import { createScene } from "../engine/createScene";
@@ -8,8 +16,7 @@ import { parseDeepLink } from "../deepLink";
 import { useNavStore } from "../store/navStore";
 import { usePoiStore } from "../store/poiStore";
 import { useUiStore } from "../store/uiStore";
-import DebugPanel from "./DebugPanel";
-import LoadingScreen from "./LoadingScreen";
+import { useLoaderStore } from "../store/loaderStore";
 import BackButton from "./BackButton";
 import ControlsHint from "./ControlsHint";
 import Crosshair from "./Crosshair";
@@ -18,6 +25,11 @@ import PoiCard from "./PoiCard";
 import SearchPanel from "./SearchPanel";
 import Toast from "./Toast";
 import type { VenueConfig } from "@/features/venues/types";
+
+// Only exists in development, so none of it ships in the production build
+const DebugPanel = import.meta.env.DEV
+  ? lazy(() => import("./DebugPanel"))
+  : null;
 
 export default function ViewerCanvas({
   venueId,
@@ -31,6 +43,7 @@ export default function ViewerCanvas({
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loaderGone, setLoaderGone] = useState(false);
+  const settled = useLoaderStore((s) => s.settled);
   const [attempt, setAttempt] = useState(0);
   const [searchParams] = useSearchParams();
   const deepLinkApplied = useRef(false);
@@ -51,10 +64,11 @@ export default function ViewerCanvas({
       setLoaderGone(false);
       return;
     }
-
-    const timer = window.setTimeout(() => setLoaderGone(true), 700);
+    // The loading screen fades out once its last sharpening step is done, wait for that fade to finish
+    if (!settled) return;
+    const timer = window.setTimeout(() => setLoaderGone(true), 1000);
     return () => window.clearTimeout(timer);
-  }, [loadedSplat]);
+  }, [loadedSplat, settled]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -117,12 +131,24 @@ export default function ViewerCanvas({
     if (link.guide) useNavStore.getState().start(poi.id);
   }, [loaderGone, searchParams, pois]);
 
-  const retry = () => {
+  const retry = useCallback(() => {
     deepLinkApplied.current = false;
     setError(null);
     setProgress(0);
     setAttempt((n) => n + 1);
-  };
+  }, []);
+
+  // The loading screen lives in the page above, so it is told how loading is going
+  useEffect(() => {
+    useLoaderStore.getState().report({
+      progress,
+      error,
+      ready: Boolean(loadedSplat),
+      gone: loaderGone,
+      retry,
+    });
+  }, [progress, error, loadedSplat, loaderGone, retry]);
+  useEffect(() => () => useLoaderStore.getState().reset(), []);
 
   return (
     <div
@@ -130,23 +156,6 @@ export default function ViewerCanvas({
       data-paused={paused}
     >
       <div ref={containerRef} className="h-full w-full" />
-
-      {(!loaderGone || error) && (
-        <LoadingScreen
-          progress={typeof progress === "number" ? progress * 100 : undefined}
-          status={
-            typeof progress === "number"
-              ? progress >= 0.95
-                ? "PREPARING SCENE"
-                : "DOWNLOADING MODEL"
-              : undefined
-          }
-          name={config.name}
-          error={error}
-          done={Boolean(loadedSplat) && !error}
-          onRetry={retry}
-        />
-      )}
 
       {loadedSplat && loaderGone && !error && (
         <>
@@ -168,13 +177,15 @@ export default function ViewerCanvas({
         </>
       )}
 
-      {import.meta.env.DEV && loadedSplat && (
-        <DebugPanel
-          splat={loadedSplat}
-          initialRotation={config.rotation}
-          initialScale={config.scale}
-          initialPosition={config.position}
-        />
+      {DebugPanel && loadedSplat && (
+        <Suspense fallback={null}>
+          <DebugPanel
+            splat={loadedSplat}
+            initialRotation={config.rotation}
+            initialScale={config.scale}
+            initialPosition={config.position}
+          />
+        </Suspense>
       )}
     </div>
   );

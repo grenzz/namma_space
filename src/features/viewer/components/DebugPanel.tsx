@@ -127,7 +127,7 @@ export default function DebugPanel({
   };
 
   return (
-    <div className="nm-glass absolute right-4 top-4 z-30 w-72 overflow-hidden">
+    <div className="nm-glass absolute right-4 top-4 z-[var(--z-hud)] w-72 overflow-hidden">
       <button
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center justify-between px-4 py-3"

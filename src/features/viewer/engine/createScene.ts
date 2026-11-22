@@ -55,6 +55,11 @@ export function createScene(
     1000,
   );
 
+  if (config.startFov) {
+    camera.fov = config.startFov;
+    camera.updateProjectionMatrix();
+  }
+
   const nav = createNavGrid({
     walkable: config.walkable,
     obstacles: config.obstacles,
@@ -71,6 +76,8 @@ export function createScene(
 
   const movement = createMovement(camera, renderer.domElement, {
     start: [startX, startY, startZ],
+    yaw: config.startYaw,
+    pitch: config.startPitch,
     floorHeight: config.floorHeight,
     eyeHeight: EYE_HEIGHT,
     collision: {
@@ -94,35 +101,42 @@ export function createScene(
     }
   });
 
-  // ---- Debug overlays: always created, hidden by default, toggled from the panel ----
-  const grid = new THREE.GridHelper(20, 20);
-  scene.add(grid);
+  // ---- Debug overlays, only built during development ----
+  let stats: Stats | undefined;
+  let unsubscribeOverlays: (() => void) | undefined;
+  if (import.meta.env.DEV) {
+    const grid = new THREE.GridHelper(20, 20);
+    scene.add(grid);
 
-  const stats = new Stats();
-  container.appendChild(stats.dom);
+    stats = new Stats();
+    container.appendChild(stats.dom);
+    const statsDom = stats.dom;
 
-  const zones = new THREE.Group();
-  if (config.walkable.length >= 3) {
-    zones.add(createPolygonLine(config.walkable, config.floorHeight, 0x00ff00));
-  }
-  for (const obstacle of config.obstacles) {
-    if (obstacle.length >= 3) {
-      zones.add(createPolygonLine(obstacle, config.floorHeight, 0xff0000));
+    const zones = new THREE.Group();
+    if (config.walkable.length >= 3) {
+      zones.add(
+        createPolygonLine(config.walkable, config.floorHeight, 0x00ff00),
+      );
     }
-  }
-  scene.add(zones);
+    for (const obstacle of config.obstacles) {
+      if (obstacle.length >= 3) {
+        zones.add(createPolygonLine(obstacle, config.floorHeight, 0xff0000));
+      }
+    }
+    scene.add(zones);
 
-  const applyOverlays = (s: {
-    showGrid: boolean;
-    showFps: boolean;
-    showZones: boolean;
-  }) => {
-    grid.visible = s.showGrid;
-    zones.visible = s.showZones;
-    stats.dom.style.display = s.showFps ? "block" : "none";
-  };
-  applyOverlays(useOverlayStore.getState());
-  const unsubscribeOverlays = useOverlayStore.subscribe(applyOverlays);
+    const applyOverlays = (s: {
+      showGrid: boolean;
+      showFps: boolean;
+      showZones: boolean;
+    }) => {
+      grid.visible = s.showGrid;
+      zones.visible = s.showZones;
+      statsDom.style.display = s.showFps ? "block" : "none";
+    };
+    applyOverlays(useOverlayStore.getState());
+    unsubscribeOverlays = useOverlayStore.subscribe(applyOverlays);
+  }
 
   // Path recorder stays dev-only.
   const stopRecorder = import.meta.env.DEV ? createRecorder(camera) : undefined;
@@ -153,7 +167,7 @@ export function createScene(
       live.dirZ = facing.z / flat;
     }
 
-    stats.update();
+    stats?.update();
     renderer.render(scene, camera);
   });
 
@@ -161,7 +175,7 @@ export function createScene(
     renderer.setAnimationLoop(null);
     window.removeEventListener("resize", onResize);
     renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
-    unsubscribeOverlays();
+    unsubscribeOverlays?.();
     stopRecorder?.();
     unsubscribeUi();
     transition.dispose();
@@ -172,7 +186,7 @@ export function createScene(
     resetLive();
     renderer.dispose();
     renderer.domElement.remove();
-    stats.dom.remove();
+    stats?.dom.remove();
   };
 
   return { scene, camera, renderer, dispose };

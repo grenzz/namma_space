@@ -66,7 +66,10 @@ export function createCameraTransition(
       fromQuat: camera.quaternion.clone(),
       toQuat,
       start: performance.now(),
-      duration: Math.min(1600, Math.max(600, 500 + distance * 120)),
+      // People who ask for less motion get an instant move instead of a flight
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 1
+        : Math.min(1600, Math.max(600, 500 + distance * 120)),
     };
   }
 

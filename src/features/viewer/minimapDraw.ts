@@ -13,6 +13,7 @@ export interface MinimapState {
   dirZ: number;
   route: Vec2[] | null;
   selectedId: string | null;
+  hoveredId: string | null;
 }
 
 const PAD = 10;
@@ -80,6 +81,38 @@ function trace(ctx: CanvasRenderingContext2D, view: MinimapView, pts: Vec2[]) {
   ctx.closePath();
 }
 
+function drawLabel(
+  ctx: CanvasRenderingContext2D,
+  view: MinimapView,
+  poi: Poi,
+  width: number,
+  selected: boolean,
+) {
+  const [sx, sy] = toScreen(view, poi.position[0], poi.position[1]);
+  ctx.save();
+  ctx.font = '600 11px "Geist Variable", system-ui, sans-serif';
+  const textWidth = ctx.measureText(poi.name).width;
+  const boxW = textWidth + 14;
+  const boxH = 20;
+  const x = Math.max(2, Math.min(width - boxW - 2, sx - boxW / 2));
+  // Above the dot, or below it when there is no room at the top
+  const y = sy - 14 - boxH < 2 ? sy + 14 : sy - 14 - boxH;
+
+  ctx.beginPath();
+  ctx.roundRect(x, y, boxW, boxH, 10);
+  ctx.fillStyle = selected ? "#5eead4" : "rgba(5,14,14,0.92)";
+  ctx.fill();
+  if (!selected) {
+    ctx.strokeStyle = "rgba(94,234,212,0.35)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.fillStyle = selected ? "#05100f" : "#e6f4f1";
+  ctx.textBaseline = "middle";
+  ctx.fillText(poi.name, x + 7, y + boxH / 2 + 0.5);
+  ctx.restore();
+}
+
 export function drawMinimap(
   ctx: CanvasRenderingContext2D,
   config: VenueConfig,
@@ -117,18 +150,42 @@ export function drawMinimap(
     ctx.stroke();
   }
 
-  for (const poi of config.pois ?? []) {
+  // Plain places are small white dots, the hovered one grows, the selected one is a teal dot in a ring
+  const pois = config.pois ?? [];
+  for (const poi of pois) {
+    if (poi.id === state.selectedId) continue;
     const [sx, sy] = toScreen(view, poi.position[0], poi.position[1]);
-    const selected = poi.id === state.selectedId;
     ctx.beginPath();
-    ctx.arc(sx, sy, selected ? 5 : 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = selected ? "#5eead4" : "rgba(255,255,255,0.85)";
+    ctx.arc(sx, sy, poi.id === state.hoveredId ? 5 : 3.5, 0, Math.PI * 2);
+    ctx.fillStyle =
+      poi.id === state.hoveredId ? "#ffffff" : "rgba(255,255,255,0.75)";
     ctx.fill();
-    if (selected) {
-      ctx.strokeStyle = "rgba(94,234,212,0.5)";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
+  }
+  const selectedPoi = pois.find((p) => p.id === state.selectedId);
+  if (selectedPoi) {
+    const [sx, sy] = toScreen(
+      view,
+      selectedPoi.position[0],
+      selectedPoi.position[1],
+    );
+    ctx.beginPath();
+    ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(94,234,212,0.18)";
+    ctx.fill();
+    ctx.strokeStyle = "#5eead4";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#5eead4";
+    ctx.fill();
+  }
+
+  // Names go on top of the dots, the selected place always has one
+  const hoveredPoi = pois.find((p) => p.id === state.hoveredId);
+  if (selectedPoi) drawLabel(ctx, view, selectedPoi, width, true);
+  if (hoveredPoi && hoveredPoi.id !== state.selectedId) {
+    drawLabel(ctx, view, hoveredPoi, width, false);
   }
 
   // Player arrow, pointing the way the camera faces
