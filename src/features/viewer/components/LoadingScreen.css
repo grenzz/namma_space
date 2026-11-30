@@ -1,321 +1,281 @@
 .ns-loading-screen {
-  --ns-accent: #5ce6dc;
-  --ns-muted: #9fb3b7;
-  --ns-faint: #7f9498;
-  --ns-panel: rgba(17, 24, 27, 0.76);
-  --ns-text-halo: rgba(7, 10, 12, 0.9);
+  --ns-pad: clamp(20px, 4vw, 56px);
 
   position: fixed;
   inset: 0;
-  z-index: 9999;
-  display: flex;
-  flex-direction: column;
+  z-index: var(--z-loader);
   overflow: hidden;
   isolation: isolate;
-  padding: clamp(18px, 3.2vw, 44px) clamp(18px, 4.2vw, 64px) 20px;
-  color: #f3f7f7;
-  background:
-    radial-gradient(ellipse at 50% 34%, rgba(19, 87, 88, 0.22), transparent 48%),
-    radial-gradient(ellipse at 50% 110%, rgba(12, 42, 44, 0.25), transparent 52%),
-    #070a0c;
-  font-family: "Geist Variable", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  transition: opacity 600ms ease;
-
-  /* The whole screen is an interactive surface (cursor light, click pulses).
-     Stop drags from selecting text or scrolling on touch devices. */
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
+  color: var(--nm-text);
+  background: #030a0a;
+  font-family: "Geist Variable", system-ui, sans-serif;
+  /* The scene is revealed as the picture finishes, so the fade starts at once */
+  transition: opacity 450ms ease;
 }
-
 .ns-loading-screen.is-done {
   opacity: 0;
   pointer-events: none;
 }
-
 .ns-loading-screen,
 .ns-loading-screen * {
   box-sizing: border-box;
 }
 
-/* Faint scanlines over the full-screen point cloud (previously only on the small cloud box).
-   z-index -1 + being last in DOM order keeps it above the canvas and below the text. */
-.ns-loading-screen::after {
+/* The same frame, blurred and dimmed, fills the sides when the screen is wider than the image */
+.ns-backdrop {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background: repeating-linear-gradient(to bottom, transparent 0, transparent 4px, rgba(90, 230, 220, 0.025) 5px, transparent 6px);
+  z-index: -3;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(32px) brightness(0.55);
+  transform: scale(1.12);
+}
+
+/* The frame the viewer opens on. Its box is set from the script, it keeps the full height of the screen
+   the same way the camera keeps its vertical field of view */
+.ns-stage {
+  position: absolute;
+  z-index: -2;
+  overflow: hidden;
   pointer-events: none;
-  content: "";
+  will-change: left, top, width, height;
+}
+.ns-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(3, 10, 10, 0.92) 0%,
+    rgba(3, 10, 10, 0.55) 28%,
+    rgba(3, 10, 10, 0) 58%
+  );
+}
+.is-pop .ns-scrim,
+.is-pop .ns-bottom {
+  animation: ns-fade-in 400ms ease backwards;
 }
 
-/* The text now sits in the lower part of the screen so the room (window wall, sofa)
-   stays visible above it instead of being hidden behind the headline. */
-.ns-loader-main {
-  position: relative;
+.ns-bottom {
+  position: absolute;
+  inset: auto 0 0;
   z-index: 1;
   display: flex;
-  width: min(100%, 1100px);
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  align-self: center;
-  min-height: 0;
-  /* Bottom padding leaves room for the "move your cursor" hint underneath. */
-  padding: 8px 0 clamp(56px, 11vh, 120px);
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 0 var(--ns-pad)
+    max(clamp(24px, 5vh, 48px), env(safe-area-inset-bottom));
 }
-
-.ns-loader-copy {
-  z-index: 1;
-  text-align: center;
+.ns-copy {
+  width: min(100%, 420px);
 }
-
-.ns-loader-kicker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  color: var(--ns-muted);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.18em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
-.ns-loader-kicker > span {
-  width: 4px;
-  height: 4px;
-  flex: 0 0 4px;
-  border-radius: 50%;
-  background: var(--ns-accent);
-  box-shadow: 0 0 13px rgba(92, 230, 220, 0.9);
-  animation: ns-status-pulse 1.8s ease-in-out infinite;
-}
-
-.ns-loader-copy h1 {
-  margin: 14px 0 8px;
-  color: #f0f5f5;
-  font-size: clamp(27px, 4vw, 46px);
-  font-weight: 520;
-  letter-spacing: -0.055em;
-  line-height: 1.1;
+.ns-copy h1 {
+  margin: 0 0 22px;
+  font-size: clamp(30px, 5vw, 48px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   text-wrap: balance;
-  /* Dark halo keeps the headline readable over the point cloud. */
-  text-shadow: 0 2px 28px var(--ns-text-halo);
+  text-shadow: 0 2px 24px rgba(3, 10, 10, 0.8);
 }
-
-.ns-loader-copy h1 span {
-  color: var(--ns-accent);
-  text-shadow:
-    0 0 32px rgba(92, 230, 220, 0.13),
-    0 2px 28px var(--ns-text-halo);
-}
-
-.ns-loader-copy p {
-  margin: 0;
-  color: var(--ns-faint);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.6;
-}
-
-.ns-loader-kicker,
-.ns-loader-copy p,
-.ns-progress-labels {
-  text-shadow: 0 1px 14px var(--ns-text-halo);
-}
-
-.ns-loader-progress {
-  width: min(100%, 390px);
-  margin-top: clamp(24px, 4vh, 38px);
-}
-
-.ns-progress-labels {
+.ns-labels {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
   margin-bottom: 10px;
-  color: var(--ns-muted);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.07em;
-  line-height: 1.5;
-  text-transform: uppercase;
+  color: var(--nm-muted);
+  font-size: 13px;
+  line-height: 1.4;
 }
-
-.ns-progress-labels > span:first-child {
-  overflow-wrap: anywhere;
-}
-
-.ns-progress-value {
-  flex: 0 0 auto;
-  color: var(--ns-accent);
+.ns-pct {
+  color: var(--nm-accent);
   font-variant-numeric: tabular-nums;
 }
-
-.ns-progress-track {
-  position: relative;
+.ns-steps {
+  display: flex;
+  gap: 14px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(143, 176, 170, 0.55);
+}
+.ns-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 300ms ease;
+}
+.ns-steps li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+.ns-steps li[data-state="active"] {
+  color: var(--nm-accent);
+}
+.ns-steps li[data-state="active"]::before {
+  opacity: 1;
+  box-shadow: 0 0 8px var(--nm-accent);
+}
+.ns-steps li[data-state="done"] {
+  color: var(--nm-text);
+}
+.ns-track {
   height: 3px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(159, 179, 183, 0.2);
+  background: rgba(143, 176, 170, 0.22);
 }
-
-.ns-progress-fill {
+.ns-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #3aafa9, #76f2e3);
-  box-shadow: 0 0 14px rgba(92, 230, 220, 0.38);
+  background: var(--nm-accent);
+  box-shadow: 0 0 14px rgba(94, 234, 212, 0.4);
   transition: width 280ms ease;
 }
 
-.ns-progress-fill.is-indeterminate {
-  width: 34%;
-  animation: ns-progress-sweep 1.65s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+.ns-keys {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--nm-muted);
+  font-size: 12px;
 }
-
-.ns-loader-footer {
-  position: relative;
-  z-index: 2;
+.ns-keys li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  color: var(--ns-muted);
-  font-size: 11px;
-  line-height: 1.5;
-  letter-spacing: 0.015em;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.ns-kbds {
+  display: flex;
+  gap: 4px;
+}
+.ns-keys .nm-kbd {
+  min-width: 22px;
+  height: 22px;
+  font-size: 10px;
 }
 
-.ns-footer-orbit {
-  flex: 0 0 auto;
-  margin-right: -9px;
-  color: var(--ns-accent);
-  font-size: 15px;
-}
-
-.ns-footer-controls {
-  text-align: center;
-}
-
-.ns-footer-controls span {
-  padding: 0 4px;
-  color: var(--ns-accent);
-}
-
-.ns-footer-code {
-  flex: 0 0 auto;
-  color: var(--ns-faint);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-}
-
-/* Error state: centered panel, no cloud, so undo the bottom-anchored layout. */
-.ns-loader-main.has-error {
-  justify-content: center;
-  padding-bottom: 18px;
-}
-
-.ns-loader-error {
-  width: min(100%, 620px);
-  padding: clamp(24px, 4vw, 42px);
-  text-align: center;
-  border: 1px solid rgba(240, 139, 114, 0.25);
+.ns-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: min(calc(100% - 40px), 520px);
+  padding: clamp(24px, 4vw, 36px);
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(240, 139, 114, 0.3);
   border-radius: 18px;
-  background: var(--ns-panel);
-  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.18);
-  animation: ns-error-enter 320ms ease-out both;
-  /* People may want to copy the error message. */
+  background: rgba(3, 10, 10, 0.82);
+  backdrop-filter: blur(14px);
+  text-align: center;
+  animation: ns-error-in 320ms ease-out both;
   -webkit-user-select: text;
   user-select: text;
 }
-
-.ns-error-symbol {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  margin: 0 auto 20px;
-  place-items: center;
-  border: 1px solid rgba(240, 139, 114, 0.45);
-  border-radius: 50%;
-  color: #f0a18d;
-  font-size: 23px;
-  line-height: 1;
-}
-
-.ns-loader-error h1 {
-  margin: 16px 0 10px;
-  color: #f0f5f5;
-  font-size: clamp(25px, 3.8vw, 40px);
-  font-weight: 520;
-  letter-spacing: -0.045em;
+.ns-error h1 {
+  margin: 0 0 10px;
+  font-size: clamp(22px, 3.4vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
   line-height: 1.15;
   text-wrap: balance;
 }
-
-.ns-loader-error p {
-  max-width: 480px;
+.ns-error p {
   margin: 0 auto;
+  max-width: 44ch;
   color: #c0b1ad;
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: 14px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
-
-.ns-retry {
+.ns-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin-top: 22px;
-  padding: 10px 22px;
-  border: 1px solid rgba(92, 230, 220, 0.5);
+}
+.ns-retry,
+.ns-ghost {
+  padding: 9px 18px;
   border-radius: 999px;
-  background: rgba(92, 230, 220, 0.08);
-  color: var(--ns-accent);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
-  transition: background 160ms ease;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s;
 }
-
+.ns-retry {
+  border: 0;
+  background: var(--nm-accent);
+  color: #031010;
+}
 .ns-retry:hover {
-  background: rgba(92, 230, 220, 0.16);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 30px rgba(94, 234, 212, 0.4);
 }
-
-.ns-retry:focus-visible {
-  outline: 2px solid var(--ns-accent);
+.ns-ghost {
+  border: 1px solid var(--nm-border);
+  color: var(--nm-muted);
+}
+.ns-ghost:hover {
+  color: var(--nm-text);
+  border-color: var(--nm-accent);
+}
+.ns-loading-screen :is(a, button):focus-visible {
+  outline: 2px solid var(--nm-accent);
   outline-offset: 3px;
 }
 
-@keyframes ns-error-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes ns-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ns-error-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px));
+  }
 }
 
-@keyframes ns-status-pulse {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
-}
-
-@keyframes ns-progress-sweep {
-  0% { transform: translateX(-110%); }
-  100% { transform: translateX(310%); }
-}
-
-@media (max-width: 640px) {
-  .ns-loading-screen { padding: 18px 18px 16px; }
-  .ns-loader-copy h1 { max-width: 340px; }
-  .ns-loader-progress { margin-top: 25px; }
-  .ns-loader-footer { gap: 10px; }
-  .ns-footer-controls { max-width: 72%; }
-  .ns-footer-code { display: none; }
+/* The keys only apply with a keyboard and mouse */
+@media (pointer: coarse), (max-width: 760px) {
+  .ns-keys {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ns-loading-screen { transition: none; }
-  .ns-loader-error { animation: none; }
-  .ns-loader-kicker > span,
-  .ns-progress-fill.is-indeterminate { animation: none; }
-  .ns-progress-fill.is-indeterminate { width: 42%; }
-  .ns-retry { transition: none; }
+  .ns-loading-screen,
+  .ns-fill,
+  .ns-retry,
+  .ns-ghost {
+    transition: none;
+  }
+  .ns-error,
+  .is-pop .ns-scrim,
+  .is-pop .ns-bottom {
+    animation: none;
+  }
 }

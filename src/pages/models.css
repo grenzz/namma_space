@@ -1,0 +1,159 @@
+.mp {
+  --mp-pad: clamp(20px, 4vw, 56px);
+  position: relative;
+  min-height: 100%;
+  padding: 108px var(--mp-pad) 260px;
+  background:
+    radial-gradient(
+      90% 50% at 50% 110%,
+      rgba(94, 234, 212, 0.18),
+      transparent 65%
+    ),
+    #030a0a;
+  color: var(--nm-text);
+  font-family: "Geist Variable", system-ui, sans-serif;
+}
+.mp-head,
+.mp-grid,
+.mp-state {
+  position: relative;
+  z-index: 1;
+}
+.mp-head {
+  margin: 0 0 48px;
+}
+.mp h1 {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 48px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.mp-head p {
+  max-width: 44ch;
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--nm-muted);
+}
+.mp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 270px);
+  justify-content: start;
+  gap: 52px 36px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mp-slot {
+  display: flex;
+  justify-content: flex-start;
+}
+.mp-fly {
+  will-change: transform, opacity;
+}
+.mp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  color: inherit;
+  text-decoration: none;
+}
+.mp-fallback {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 63 / 88;
+  border: 1px solid var(--nm-border);
+  border-radius: 14px;
+  background: #07191a;
+  color: var(--nm-muted);
+}
+.mp-probe {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.mp-name {
+  padding-bottom: 3px;
+  border-bottom: 1px solid transparent;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--nm-muted);
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.mp-card:hover .mp-name,
+.mp-card:focus-visible .mp-name {
+  color: var(--nm-text);
+  border-color: var(--nm-accent);
+}
+.mp-state {
+  margin: 0;
+  color: var(--nm-muted);
+}
+
+/* The same floor grid as the home page, fixed so it stays under the folder while the page scrolls */
+.mp-floor {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 0;
+  height: 38%;
+  background:
+    linear-gradient(rgba(94, 234, 212, 0.16) 1px, transparent 1px) 0 0/60px 60px,
+    linear-gradient(90deg, rgba(94, 234, 212, 0.16) 1px, transparent 1px) 0
+      0/60px 60px;
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(transparent, #000 70%);
+  pointer-events: none;
+}
+
+/* The folder stays at the bottom of the screen above the cards, so cards appear to leave it */
+.mp-folder {
+  position: fixed;
+  left: 50%;
+  z-index: 20;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.mp-home {
+  position: fixed;
+  top: 20px;
+  left: var(--mp-pad);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.mp-home:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 30px rgba(255, 255, 255, 0.25);
+}
+.mp :is(a, button):focus-visible {
+  outline: 2px solid var(--nm-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-home,
+  .mp-name {
+    transition: none;
+  }
+}

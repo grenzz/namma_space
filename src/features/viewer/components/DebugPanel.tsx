@@ -1,19 +1,19 @@
-import { useState } from "react"
-import * as THREE from "three"
-import { AnimatePresence, motion } from "framer-motion"
-import { ChevronDown, Copy, Check } from "lucide-react"
-import type { SplatMesh } from "@sparkjsdev/spark"
-import type { Vec3 } from "@/features/venues/types"
-import { useOverlayStore } from "@/features/viewer/store/overlayStore"
+import { useState } from "react";
+import * as THREE from "three";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronDown, Copy, Check } from "lucide-react";
+import type { SplatMesh } from "@sparkjsdev/spark";
+import type { Vec3 } from "@/features/venues/types";
+import { useOverlayStore } from "@/features/viewer/store/overlayStore";
 
 interface Props {
-  splat: SplatMesh
-  initialRotation: Vec3
-  initialScale: number
-  initialPosition: Vec3
+  splat: SplatMesh;
+  initialRotation: Vec3;
+  initialScale: number;
+  initialPosition: Vec3;
 }
 
-const rad = THREE.MathUtils.degToRad
+const rad = THREE.MathUtils.degToRad;
 
 function Slider({
   label,
@@ -24,15 +24,15 @@ function Slider({
   step,
   onChange,
 }: {
-  label: string
-  display: string
-  value: number
-  min: number
-  max: number
-  step: number
-  onChange: (v: number) => void
+  label: string;
+  display: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (v: number) => void;
 }) {
-  const p = ((value - min) / (max - min)) * 100
+  const p = ((value - min) / (max - min)) * 100;
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
@@ -50,7 +50,7 @@ function Slider({
         onChange={(e) => onChange(Number(e.target.value))}
       />
     </div>
-  )
+  );
 }
 
 function Toggle({
@@ -58,9 +58,9 @@ function Toggle({
   checked,
   onChange,
 }: {
-  label: string
-  checked: boolean
-  onChange: (v: boolean) => void
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
 }) {
   return (
     <button
@@ -73,7 +73,7 @@ function Toggle({
       <span className="nm-label">{label}</span>
       <span className="nm-switch" data-on={checked} />
     </button>
-  )
+  );
 }
 
 export default function DebugPanel({
@@ -82,46 +82,52 @@ export default function DebugPanel({
   initialScale,
   initialPosition,
 }: Props) {
-  const [rot, setRot] = useState<Vec3>(initialRotation)
-  const [scale, setScale] = useState(initialScale)
-  const [posY, setPosY] = useState(initialPosition[1])
-  const [open, setOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [rot, setRot] = useState<Vec3>(initialRotation);
+  const [scale, setScale] = useState(initialScale);
+  const [posY, setPosY] = useState(initialPosition[1]);
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const { showGrid, showFps, showZones, setShowGrid, setShowFps, setShowZones } =
-    useOverlayStore()
+  const {
+    showGrid,
+    showFps,
+    showZones,
+    setShowGrid,
+    setShowFps,
+    setShowZones,
+  } = useOverlayStore();
 
   const updateRot = (i: number, value: number) => {
-    const next = [...rot] as Vec3
-    next[i] = value
-    setRot(next)
-    splat.rotation.set(rad(next[0]), rad(next[1]), rad(next[2]))
-  }
+    const next = [...rot] as Vec3;
+    next[i] = value;
+    setRot(next);
+    splat.rotation.set(rad(next[0]), rad(next[1]), rad(next[2]));
+  };
 
   const updateScale = (value: number) => {
-    if (value <= 0) return
-    const nextY = (posY / scale) * value
-    setScale(value)
-    setPosY(nextY)
-    splat.scale.setScalar(value)
-    splat.position.y = nextY
-  }
+    if (value <= 0) return;
+    const nextY = (posY / scale) * value;
+    setScale(value);
+    setPosY(nextY);
+    splat.scale.setScalar(value);
+    splat.position.y = nextY;
+  };
 
   const updatePosY = (value: number) => {
-    setPosY(value)
-    splat.position.y = value
-  }
+    setPosY(value);
+    splat.position.y = value;
+  };
 
-  const json = `"rotation": [${rot.join(", ")}],\n"scale": ${scale},\n"position": [${initialPosition[0]}, ${posY}, ${initialPosition[2]}],`
+  const json = `"rotation": [${rot.join(", ")}],\n"scale": ${scale},\n"position": [${initialPosition[0]}, ${posY}, ${initialPosition[2]}],`;
 
   const copy = async () => {
-    await navigator.clipboard.writeText(json)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1200)
-  }
+    await navigator.clipboard.writeText(json);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
 
   return (
-    <div className="nm-glass absolute right-4 top-4 z-30 w-72 overflow-hidden">
+    <div className="nm-glass absolute right-4 top-4 z-[var(--z-hud)] w-72 overflow-hidden">
       <button
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center justify-between px-4 py-3"
@@ -151,9 +157,21 @@ export default function DebugPanel({
             >
               {/* Visible to everyone */}
               <div className="space-y-3">
-                <Toggle label="Grid" checked={showGrid} onChange={setShowGrid} />
-                <Toggle label="FPS counter" checked={showFps} onChange={setShowFps} />
-                <Toggle label="Walkable zones" checked={showZones} onChange={setShowZones} />
+                <Toggle
+                  label="Grid"
+                  checked={showGrid}
+                  onChange={setShowGrid}
+                />
+                <Toggle
+                  label="FPS counter"
+                  checked={showFps}
+                  onChange={setShowFps}
+                />
+                <Toggle
+                  label="Walkable zones"
+                  checked={showZones}
+                  onChange={setShowZones}
+                />
               </div>
 
               {/* Dev only: stripped from the production UI */}
@@ -230,5 +248,5 @@ export default function DebugPanel({
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }

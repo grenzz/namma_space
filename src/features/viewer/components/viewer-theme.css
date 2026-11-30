@@ -1,4 +1,13 @@
 :root {
+  /* Layering for everything drawn over the viewer, lowest to highest */
+  --z-pins: 10;
+  --z-hint: 20;
+  --z-crosshair: 20;
+  --z-hud: 30;
+  --z-search: 40;
+  --z-toast: 50;
+  --z-loader: 100;
+
   --nm-bg: rgba(5, 14, 14, 0.78);
   --nm-border: rgba(94, 234, 212, 0.22);
   --nm-accent: #5eead4;
@@ -18,10 +27,8 @@
 }
 
 .nm-label {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--nm-muted);
 }
 
@@ -38,7 +45,10 @@
   min-width: 26px;
   height: 26px;
   padding: 0 7px;
-  font: 600 11px "Geist Variable", system-ui, sans-serif;
+  font:
+    600 11px "Geist Variable",
+    system-ui,
+    sans-serif;
   color: var(--nm-text);
   background: rgba(94, 234, 212, 0.08);
   border: 1px solid var(--nm-border);
@@ -80,7 +90,10 @@
 .nm-input {
   width: 100%;
   padding: 6px 10px;
-  font: 500 12px "Geist Variable", system-ui, sans-serif;
+  font:
+    500 12px "Geist Variable",
+    system-ui,
+    sans-serif;
   color: var(--nm-text);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--nm-border);
@@ -118,4 +131,592 @@
 .nm-switch[data-on="true"]::after {
   transform: translateX(14px);
   background: #05100f;
+}
+.nm-tag {
+  padding: 2px 8px;
+  font:
+    500 11px "Geist Variable",
+    system-ui,
+    sans-serif;
+  color: var(--nm-text);
+  background: rgba(94, 234, 212, 0.08);
+  border: 1px solid var(--nm-border);
+  border-radius: 999px;
+}
+
+.nm-poi-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-pins);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nm-poi {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+.nm-poi-label {
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  padding: 3px 9px;
+  font:
+    600 11px "Geist Variable",
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  color: var(--nm-text);
+  background: var(--nm-bg);
+  border: 1px solid var(--nm-border);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.nm-poi-dot {
+  order: 2;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--nm-accent);
+  box-shadow:
+    0 0 0 4px rgba(94, 234, 212, 0.25),
+    0 0 14px rgba(94, 234, 212, 0.7);
+  transition: transform 0.15s;
+}
+
+.nm-poi[data-far="true"] .nm-poi-label {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.nm-poi:hover .nm-poi-dot,
+.nm-poi[data-selected="true"] .nm-poi-dot {
+  transform: scale(1.35);
+}
+
+.nm-poi[data-selected="true"] .nm-poi-label {
+  color: #05100f;
+  background: var(--nm-accent);
+}
+
+.nm-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: var(--z-crosshair);
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(230, 244, 241, 0.85);
+  box-shadow: 0 0 0 1px rgba(5, 16, 15, 0.6);
+  pointer-events: none;
+}
+
+.nm-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font:
+    600 11px "Geist Variable",
+    system-ui,
+    sans-serif;
+  color: #05100f;
+  background: var(--nm-accent);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.nm-action-ghost {
+  color: var(--nm-accent);
+  background: transparent;
+  border: 1px solid var(--nm-border);
+}
+.nm-action-ghost:hover {
+  background: rgba(94, 234, 212, 0.1);
+}
+
+.nm-search-button {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: var(--z-hud);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font:
+    600 12px "Geist Variable",
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.nm-back-button {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: var(--z-hud);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font:
+    600 12px "Geist Variable",
+    system-ui,
+    sans-serif;
+  color: var(--nm-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Make room for the back button while it is visible */
+[data-paused="true"] .nm-search-button {
+  left: 112px;
+}
+
+.nm-search {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  z-index: var(--z-search);
+  width: min(440px, calc(100vw - 32px));
+  margin-left: calc(min(440px, calc(100vw - 32px)) / -2);
+  overflow: hidden;
+}
+
+.nm-search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--nm-border);
+}
+
+.nm-search-input {
+  flex: 1;
+  min-width: 0;
+  font:
+    500 14px "Geist Variable",
+    system-ui,
+    sans-serif;
+  color: var(--nm-text);
+  background: transparent;
+  outline: none;
+}
+
+.nm-search-input::placeholder {
+  color: var(--nm-muted);
+}
+
+.nm-search-list {
+  max-height: 300px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.nm-search-empty {
+  padding: 14px 10px;
+  font-size: 12px;
+  color: var(--nm-muted);
+}
+
+.nm-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+}
+
+.nm-search-row[data-active="true"] {
+  background: rgba(94, 234, 212, 0.1);
+}
+
+.nm-search-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 9px 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nm-search-name {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nm-search-category {
+  flex-shrink: 0;
+  font:
+    500 11px "Geist Variable",
+    system-ui,
+    sans-serif;
+  color: var(--nm-muted);
+}
+
+.nm-search-jump {
+  flex-shrink: 0;
+  margin-right: 6px;
+  padding: 4px 10px;
+  font:
+    600 11px "Geist Variable",
+    system-ui,
+    sans-serif;
+  color: var(--nm-accent);
+  border: 1px solid var(--nm-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.nm-search-jump:hover {
+  background: rgba(94, 234, 212, 0.1);
+}
+
+.nm-search-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 16px;
+  font-size: 10px;
+  color: var(--nm-muted);
+  border-top: 1px solid var(--nm-border);
+}
+
+.nm-toast {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  z-index: var(--z-toast);
+  padding: 10px 18px;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.nm-minimap {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: var(--z-hud);
+  padding: 6px;
+}
+
+.nm-minimap canvas {
+  display: block;
+}
+
+.nm-crosshair[data-active="true"] {
+  transform: scale(1.8);
+  background: var(--nm-accent);
+}
+
+.nm-crosshair-prompt {
+  position: absolute;
+  top: calc(50% + 22px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-hud);
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.nm-value[data-failed="true"] {
+  color: #fca5a5;
+}
+
+.nm-note {
+  font-size: 11px;
+  color: var(--nm-muted);
+}
+
+/* Controls hint: the start card that shrinks into a short reminder once you walk */
+.nm-hint {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.nm-hint[data-mode="bar"] {
+  align-items: flex-end;
+  padding-bottom: 14px;
+}
+.nm-hint-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(3, 10, 10, 0.15) 0%,
+    rgba(3, 10, 10, 0.65) 100%
+  );
+}
+.nm-hint-panel {
+  position: relative;
+  overflow: hidden;
+}
+.nm-hint-card {
+  width: 320px;
+  padding: 24px 28px;
+  text-align: center;
+}
+.nm-hint-tips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--nm-muted);
+  white-space: nowrap;
+}
+.nm-hint-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.nm-hint-keys {
+  display: inline-flex;
+  gap: 3px;
+}
+.nm-hint-tips .nm-kbd {
+  min-width: 22px;
+  height: 22px;
+  font-size: 10px;
+}
+
+/* Keyboard focus: a teal ring on everything you can tab to */
+.nm-action:focus-visible,
+.nm-search-button:focus-visible,
+.nm-back-button:focus-visible,
+.nm-search-jump:focus-visible,
+.nm-search-main:focus-visible,
+.nm-glass :is(button, a, canvas[tabindex]):focus-visible {
+  outline: 2px solid var(--nm-accent);
+  outline-offset: 2px;
+}
+.nm-poi:focus-visible {
+  outline: none;
+}
+.nm-poi:focus-visible .nm-poi-label {
+  outline: 2px solid var(--nm-accent);
+  outline-offset: 2px;
+}
+.nm-search-field:focus-within {
+  box-shadow: inset 0 -2px 0 var(--nm-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-poi-dot,
+  .nm-poi-label,
+  .nm-switch,
+  .nm-switch::after,
+  .nm-search-jump {
+    transition: none;
+  }
+}
+
+/* The one celebratory moment, a teal glow at the edges when a destination is reached */
+.nm-arrival {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(94, 234, 212, 0) 50%,
+    rgba(94, 234, 212, 0.36) 100%
+  );
+  animation: nm-arrival 1.1s ease-out forwards;
+}
+@keyframes nm-arrival {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-arrival {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Guidance pointer: says which way to turn, the way a game does */
+.nm-guide {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.nm-guide[data-on="true"] {
+  opacity: 1;
+}
+
+.nm-guide-hud {
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+  font-family: "Geist Variable", system-ui, sans-serif;
+  color: var(--nm-text);
+  text-shadow: 0 1px 8px rgba(3, 10, 10, 0.85);
+}
+
+.nm-guide-arrow {
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 0 10px rgba(94, 234, 212, 0.65));
+}
+.nm-guide-arrow svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.nm-guide-chevron {
+  fill: none;
+  stroke: var(--nm-accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.25;
+  animation: nm-guide-blink 1.1s ease-in-out infinite;
+}
+/* Facing the right way the pointer settles down, it only blinks hard when a turn is needed */
+.nm-guide[data-state="ahead"] .nm-guide-arrow {
+  opacity: 0.55;
+}
+
+.nm-guide-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.nm-guide[data-state="turn"] .nm-guide-label,
+.nm-guide[data-state="behind"] .nm-guide-label {
+  color: var(--nm-accent);
+}
+
+.nm-guide-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--nm-text);
+  background: var(--nm-bg);
+  border: 1px solid var(--nm-border);
+  border-radius: 999px;
+  text-shadow: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+/* A thin line along the bottom of the chip fills as the player nears the place */
+.nm-guide-chip {
+  position: relative;
+  overflow: hidden;
+}
+.nm-guide-chip::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--p, 0) * 100%);
+  height: 2px;
+  background: var(--nm-accent);
+  transition: width 0.3s ease-out;
+}
+.nm-guide-chip svg {
+  flex-shrink: 0;
+  color: var(--nm-accent);
+}
+.nm-guide-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nm-guide-chip b {
+  flex-shrink: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--nm-accent);
+}
+
+/* The side the turn is toward glows at the edge of the screen */
+.nm-guide-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: min(22vw, 220px);
+  opacity: 0;
+}
+.nm-guide-edge-left {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    rgba(94, 234, 212, 0.32),
+    rgba(94, 234, 212, 0)
+  );
+}
+.nm-guide-edge-right {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    rgba(94, 234, 212, 0.32),
+    rgba(94, 234, 212, 0)
+  );
+}
+@keyframes nm-guide-blink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-guide-chevron {
+    animation: none;
+    opacity: 0.8;
+  }
 }
