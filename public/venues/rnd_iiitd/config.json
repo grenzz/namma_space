@@ -9,7 +9,7 @@
   "startPosition": [-0.19, 0, -0.01],
   "startYaw": -177.3,
   "startPitch": -6.4,
-  "loadingImage": "/venues/rnd_iiitd/load.jpg",
+  "loadingImage": "/venues/rnd_iiitd/load.png",
   "playerRadius": 0.3,
   "walkable": [
     [-6.8, 5.16],
