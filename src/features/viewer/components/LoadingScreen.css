@@ -279,3 +279,32 @@
     animation: none;
   }
 }
+
+/* Shown while the picture is still on its way, so the first visit never looks like a black screen */
+.ns-wait {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      60% 55% at 50% 45%,
+      rgba(45, 212, 191, 0.38),
+      rgba(45, 212, 191, 0) 70%
+    ),
+    #061312;
+  animation: ns-wait 1.8s ease-in-out infinite alternate;
+}
+@keyframes ns-wait {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ns-wait {
+    animation: none;
+  }
+}

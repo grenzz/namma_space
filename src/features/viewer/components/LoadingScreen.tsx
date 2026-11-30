@@ -90,6 +90,11 @@ export default function LoadingScreen({
       aria-hidden={done || undefined}
       aria-busy={!done && !error}
     >
+      {/* Until the picture has downloaded and been measured the screen would be plain dark, so it breathes instead */}
+      {!error && (imagePending || (src && !box)) && (
+        <div className="ns-wait" aria-hidden="true" />
+      )}
+
       {src && (
         <img className="ns-backdrop" src={src} alt="" aria-hidden="true" />
       )}
