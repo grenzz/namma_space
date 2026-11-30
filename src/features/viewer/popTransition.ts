@@ -176,7 +176,11 @@ export async function playPop(
   clearWanted = false;
   if (onMidway) window.setTimeout(onMidway, POP_MS * NAVIGATE_AT);
 
-  const timing = { duration: POP_MS, easing: POP_EASE, fill: "forwards" as const };
+  const timing = {
+    duration: POP_MS,
+    easing: POP_EASE,
+    fill: "forwards" as const,
+  };
   const fade = [{ opacity: 0 }, { opacity: 1 }];
   const running = [
     stage.animate(
@@ -186,7 +190,10 @@ export async function playPop(
       ],
       timing,
     ),
-    mosaic.animate([{ filter: "brightness(1)" }, { filter: "brightness(0.55)" }], timing),
+    mosaic.animate(
+      [{ filter: "brightness(1)" }, { filter: "brightness(0.55)" }],
+      timing,
+    ),
     // The sharp photo gives way to the blocks while the card is still growing
     img.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: POP_MS * 0.6,
@@ -196,7 +203,11 @@ export async function playPop(
     dark.animate(fade, timing),
     backdrop.animate(fade, timing),
     // The card shows the thumbnail, so the new picture is eased in over the first moments
-    stage.animate(fade, { duration: 140, easing: "ease-out", fill: "backwards" }),
+    stage.animate(fade, {
+      duration: 140,
+      easing: "ease-out",
+      fill: "backwards",
+    }),
   ];
   try {
     await Promise.all(running.map((a) => a.finished));
@@ -225,12 +236,14 @@ export function clearPop() {
   const root = document.getElementById(OVERLAY_ID);
   if (!root) return;
   root.removeAttribute("id");
-  root.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: 350,
-    easing: "ease-out",
-    fill: "forwards",
-  }).finished.then(
-    () => root.remove(),
-    () => root.remove(),
-  );
+  root
+    .animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 350,
+      easing: "ease-out",
+      fill: "forwards",
+    })
+    .finished.then(
+      () => root.remove(),
+      () => root.remove(),
+    );
 }

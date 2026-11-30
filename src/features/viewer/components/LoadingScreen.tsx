@@ -114,7 +114,9 @@ export default function LoadingScreen({
               // The card overlay dissolves now that the first points are on screen
               clearPopSoon();
             }}
-            onSettled={() => useLoaderStore.getState().report({ settled: true })}
+            onSettled={() =>
+              useLoaderStore.getState().report({ settled: true })
+            }
           />
         </div>
       )}
@@ -152,7 +154,11 @@ export default function LoadingScreen({
                   <li
                     key={label}
                     data-state={
-                      i < cloudStage ? "done" : i === cloudStage ? "active" : "next"
+                      i < cloudStage
+                        ? "done"
+                        : i === cloudStage
+                          ? "active"
+                          : "next"
                     }
                   >
                     {label}

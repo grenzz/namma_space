@@ -22,7 +22,10 @@ export function useVenueList(): VenueListState {
       .then((venues) => setState({ status: "ready", venues }))
       .catch((err: Error) => {
         if (err.name !== "AbortError") {
-          setState({ status: "error", message: "Could not load the model list" });
+          setState({
+            status: "error",
+            message: "Could not load the model list",
+          });
         }
       });
 

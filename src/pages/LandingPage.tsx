@@ -327,7 +327,9 @@ export default function LandingPage() {
 
       <footer className="lp-foot">
         <span>Namma Space @ IITB</span>
-        <a href="https://techfest.org/competitions/nammaspace" target="_blank">https://techfest.org/competitions/nammaspace</a>
+        <a href="https://techfest.org/competitions/nammaspace" target="_blank">
+          https://techfest.org/competitions/nammaspace
+        </a>
       </footer>
     </div>
   );

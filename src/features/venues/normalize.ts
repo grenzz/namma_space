@@ -117,7 +117,11 @@ export function normalizeVenue(raw: unknown): NormalizedVenue {
 
   let startFov: number | undefined;
   if (raw.startFov !== undefined) {
-    if (isNum(raw.startFov) && raw.startFov >= MIN_FOV && raw.startFov <= MAX_FOV) {
+    if (
+      isNum(raw.startFov) &&
+      raw.startFov >= MIN_FOV &&
+      raw.startFov <= MAX_FOV
+    ) {
       startFov = raw.startFov;
     } else {
       warn(
@@ -128,7 +132,10 @@ export function normalizeVenue(raw: unknown): NormalizedVenue {
 
   let loadingImage: string | undefined;
   if (raw.loadingImage !== undefined) {
-    if (typeof raw.loadingImage === "string" && raw.loadingImage.trim() !== "") {
+    if (
+      typeof raw.loadingImage === "string" &&
+      raw.loadingImage.trim() !== ""
+    ) {
       loadingImage = raw.loadingImage;
     } else {
       warn("loadingImage must be a path to an image, so it was ignored");

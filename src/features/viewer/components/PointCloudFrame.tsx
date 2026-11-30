@@ -189,7 +189,14 @@ function buildCloud(
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
 
   const uniforms: Cloud["uniforms"] = {};
-  for (const name of ["uRes", "uDensity", "uScatter", "uSway", "uTime", "uSize"])
+  for (const name of [
+    "uRes",
+    "uDensity",
+    "uScatter",
+    "uSway",
+    "uTime",
+    "uSize",
+  ])
     uniforms[name] = gl.getUniformLocation(program, name);
 
   return { gl, program, buffer, n, cell, uniforms };
@@ -269,7 +276,9 @@ export default function PointCloudFrame(props: Props) {
       if (!canvas || !image) return;
 
       if (warmupRef.current === null) warmupRef.current = now;
-      const warm = smooth(clamp01((now - warmupRef.current) / 1000 / WARMUP_SECONDS));
+      const warm = smooth(
+        clamp01((now - warmupRef.current) / 1000 / WARMUP_SECONDS),
+      );
 
       let shown = shownRef.current;
       // The cloud only ever moves forward, a dip in the reported progress never pulls it back
@@ -285,7 +294,10 @@ export default function PointCloudFrame(props: Props) {
       const diff = target - shown;
       if (reduced() || Math.abs(diff) < 0.002) shown = target;
       else {
-        const speed = Math.min(MAX_RATE, Math.max(Math.abs(diff) * 5, MIN_RATE));
+        const speed = Math.min(
+          MAX_RATE,
+          Math.max(Math.abs(diff) * 5, MIN_RATE),
+        );
         shown += Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
       }
       shownRef.current = shown;
@@ -334,7 +346,14 @@ export default function PointCloudFrame(props: Props) {
       for (const [name, size, offset] of attributes) {
         const at = gl.getAttribLocation(program, name);
         gl.enableVertexAttribArray(at);
-        gl.vertexAttribPointer(at, size, gl.FLOAT, false, STRIDE * 4, offset * 4);
+        gl.vertexAttribPointer(
+          at,
+          size,
+          gl.FLOAT,
+          false,
+          STRIDE * 4,
+          offset * 4,
+        );
       }
 
       // Dots are small while sparse and grow until they overlap into a smooth picture
@@ -363,7 +382,12 @@ export default function PointCloudFrame(props: Props) {
     >
       <canvas
         ref={canvasRef}
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+        }}
       />
       {image && (
         <img

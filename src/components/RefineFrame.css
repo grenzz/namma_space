@@ -38,7 +38,7 @@
     transform var(--rf-stage) var(--rf-ease-out);
 }
 
-.refine-frame[data-status='queued'] .refine-frame__media {
+.refine-frame[data-status="queued"] .refine-frame__media {
   animation: refine-frame-wait 2.4s ease-in-out infinite;
 }
 
@@ -155,11 +155,11 @@
   color: color-mix(in srgb, var(--rf-ink) 80%, transparent);
 }
 
-.refine-frame__mark[data-kind='spin'] {
+.refine-frame__mark[data-kind="spin"] {
   animation: refine-frame-spin 1.1s linear infinite;
 }
 
-.refine-frame__mark[data-kind='error'] {
+.refine-frame__mark[data-kind="error"] {
   color: var(--rf-error);
 }
 
@@ -243,11 +243,11 @@
     opacity: 0;
   }
 
-  .refine-frame[data-status='queued'] .refine-frame__media {
+  .refine-frame[data-status="queued"] .refine-frame__media {
     animation: none;
   }
 
-  .refine-frame__mark[data-kind='spin'] {
+  .refine-frame__mark[data-kind="spin"] {
     animation: none;
   }
 

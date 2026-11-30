@@ -168,7 +168,10 @@ export function createScene(
     }
 
     live.hfov =
-      2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+      2 *
+      Math.atan(
+        Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect,
+      );
 
     stats?.update();
     renderer.render(scene, camera);

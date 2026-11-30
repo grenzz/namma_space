@@ -49,7 +49,9 @@ export default function LoaderHost({
       progress={ready ? 1 : progress}
       status={status}
       image={
-        config?.loadingImage ? assetUrl(config.loadingImage) : (from?.src ?? null)
+        config?.loadingImage
+          ? assetUrl(config.loadingImage)
+          : (from?.src ?? null)
       }
       from={from}
       imagePending={!config && !from}
