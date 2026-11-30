@@ -1,0 +1,35 @@
+name: splat-env
+
+services:
+  splat:
+    image: splat-env:0.1
+    build:
+      context: .
+      args:
+        USER_UID: ${HOST_UID:-1000}
+        USER_GID: ${HOST_GID:-1000}
+        BUILD_JOBS: ${BUILD_JOBS:-8}
+        UBUNTU_MIRROR: ${UBUNTU_MIRROR:-}
+    container_name: splat-env
+    command: sleep infinity        # keeps the container alive, you work through exec or VS Code
+    init: true
+    tty: true
+    stdin_open: true
+    shm_size: "8gb"                # PyTorch data loading needs more than the 64 MB default
+    ulimits:
+      memlock: -1
+    ports:
+      - "7007:7007"                # Nerfstudio viewer
+    volumes:
+      - .:/workspace               # this project folder: scripts/ and data/ live on your laptop
+      - torch-cache:/home/dev/.cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  torch-cache:
