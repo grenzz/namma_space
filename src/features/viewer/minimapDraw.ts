@@ -11,6 +11,8 @@ export interface MinimapState {
   z: number;
   dirX: number;
   dirZ: number;
+  /** Horizontal field of view in radians, drawn as a cone in front of the player */
+  hfov: number;
   route: Vec2[] | null;
   selectedId: string | null;
   hoveredId: string | null;
@@ -137,6 +139,19 @@ export function drawMinimap(
     ctx.fill();
   }
 
+  // The room of the selected place, so it is clear what the name covers
+  const selectedZone = (config.pois ?? []).find(
+    (p) => p.id === state.selectedId,
+  )?.zone;
+  if (selectedZone && selectedZone.length >= 3) {
+    trace(ctx, view, selectedZone);
+    ctx.fillStyle = "rgba(94,234,212,0.16)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(94,234,212,0.7)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
   if (state.route && state.route.length > 1) {
     ctx.beginPath();
     state.route.forEach(([x, z], i) => {
@@ -191,6 +206,20 @@ export function drawMinimap(
   // Player arrow, pointing the way the camera faces
   const [px, py] = toScreen(view, state.x, state.z);
   const angle = Math.atan2(state.dirZ, state.dirX);
+
+  // What the player can see, a soft cone that fades out with distance
+  const reach = 40;
+  const half = Math.min(state.hfov, Math.PI * 0.9) / 2;
+  const cone = ctx.createRadialGradient(px, py, 0, px, py, reach);
+  cone.addColorStop(0, "rgba(251,191,36,0.38)");
+  cone.addColorStop(1, "rgba(251,191,36,0)");
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.arc(px, py, reach, angle - half, angle + half);
+  ctx.closePath();
+  ctx.fillStyle = cone;
+  ctx.fill();
+
   ctx.save();
   ctx.translate(px, py);
   ctx.rotate(angle);

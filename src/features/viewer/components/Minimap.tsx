@@ -53,6 +53,7 @@ export default function Minimap({ config }: { config: VenueConfig }) {
           z: live.z,
           dirX: live.dirX,
           dirZ: live.dirZ,
+          hfov: live.hfov,
           route: live.route,
           selectedId: usePoiStore.getState().selectedId,
           hoveredId: hoveredRef.current,

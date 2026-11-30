@@ -1,8 +1,14 @@
+import { lazy, Suspense } from "react";
 import { useParams } from "react-router-dom";
 import ErrorScreen from "@/components/ErrorScreen";
 import { useVenue } from "../features/venues/hooks/useVenues";
 import LoaderHost from "@/features/viewer/components/LoaderHost";
-import ViewerCanvas from "@/features/viewer/components/ViewerCanvas";
+
+// The 3D code is the heavy part of the app. It loads after the loading screen is already up, so the screen
+// never waits for it
+const ViewerCanvas = lazy(
+  () => import("@/features/viewer/components/ViewerCanvas"),
+);
 
 export default function ViewerPage() {
   const { venueId } = useParams();
@@ -43,7 +49,11 @@ export default function ViewerPage() {
   const config = venue.status === "ready" ? venue.config : null;
   return (
     <>
-      {config && <ViewerCanvas venueId={venueId} config={config} />}
+      {config && (
+        <Suspense fallback={null}>
+          <ViewerCanvas venueId={venueId} config={config} />
+        </Suspense>
+      )}
       <LoaderHost venueId={venueId} config={config} />
     </>
   );

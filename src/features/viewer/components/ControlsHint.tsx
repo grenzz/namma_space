@@ -13,27 +13,29 @@ const rows: { keys: string[]; label: string }[] = [
   { keys: ["Esc"], label: "Release cursor" },
 ];
 
-// The keys people forget once they are walking
-const tips: { key: string; label: string }[] = [
-  { key: "F", label: "Search" },
-  { key: "G", label: "Guide" },
-  { key: "M", label: "Minimap" },
+// Every control, kept on screen along the bottom for as long as the player is walking
+const bar: { keys: string[]; label: string }[] = [
+  { keys: ["W", "A", "S", "D"], label: "Move" },
+  { keys: ["Mouse"], label: "Look" },
+  { keys: ["Shift"], label: "Sprint" },
+  { keys: ["E"], label: "Inspect" },
+  { keys: ["F"], label: "Search" },
+  { keys: ["G"], label: "Guide" },
+  { keys: ["M"], label: "Minimap" },
+  { keys: ["Esc"], label: "Pause" },
 ];
 
-// How long the reminder stays after the first click to start
-const TIPS_MS = 6000;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-type Mode = "card" | "tips" | null;
+type Mode = "card" | "bar";
 
 /**
  * The start card in the middle of the screen. When you click to start it
- * shrinks and drops into a short reminder of the keys, which then fades away.
+ * shrinks and drops into a bar along the bottom that lists every control and stays there.
  */
 export default function ControlsHint() {
   const [locked, setLocked] = useState(false);
   const [started, setStarted] = useState(false);
-  const [tipsDone, setTipsDone] = useState(false);
   const searchOpen = useUiStore((s) => s.searchOpen);
   const reduce = useReducedMotion();
 
@@ -47,25 +49,11 @@ export default function ControlsHint() {
     return () => document.removeEventListener("pointerlockchange", onChange);
   }, []);
 
-  // The reminder only runs once, from the first time walking starts
-  useEffect(() => {
-    if (!started) return;
-    const timer = window.setTimeout(() => setTipsDone(true), TIPS_MS);
-    return () => window.clearTimeout(timer);
-  }, [started]);
-
-  let mode: Mode = null;
-  if (!locked) mode = searchOpen ? null : "card";
-  else if (!tipsDone) mode = "tips";
-
-  // While the panel fades out it keeps the position of the mode it had, so it does not slide away
-  const [stage, setStage] = useState<Exclude<Mode, null>>("card");
-  useEffect(() => {
-    if (mode) setStage(mode);
-  }, [mode]);
+  // The card asks for a click while the cursor is free, the bar is there the rest of the time
+  const mode: Mode = !locked && !searchOpen ? "card" : "bar";
 
   return (
-    <div className="nm-hint" data-mode={mode ?? stage}>
+    <div className="nm-hint" data-mode={mode}>
       <AnimatePresence>
         {mode === "card" && (
           <motion.div
@@ -87,7 +75,7 @@ export default function ControlsHint() {
             className="nm-glass nm-hint-panel"
             style={{ borderRadius: 14 }}
             initial={{ opacity: 0, y: 16, scale: 0.97 }}
-            animate={{ opacity: mode === "tips" ? 0.85 : 1, y: 0, scale: 1 }}
+            animate={{ opacity: mode === "bar" ? 0.88 : 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{
               duration: 0.45,
@@ -137,17 +125,23 @@ export default function ControlsHint() {
                 </motion.div>
               ) : (
                 <motion.div
-                  key="tips"
+                  key="bar"
                   className="nm-hint-tips"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.3, delay: 0.3 }}
                 >
-                  {tips.map((t) => (
-                    <span key={t.key} className="nm-hint-tip">
-                      <kbd className="nm-kbd">{t.key}</kbd>
-                      {t.label}
+                  {bar.map((r) => (
+                    <span key={r.label} className="nm-hint-tip">
+                      <span className="nm-hint-keys">
+                        {r.keys.map((k) => (
+                          <kbd key={k} className="nm-kbd">
+                            {k}
+                          </kbd>
+                        ))}
+                      </span>
+                      {r.label}
                     </span>
                   ))}
                 </motion.div>

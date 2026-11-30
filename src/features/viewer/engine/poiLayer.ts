@@ -1,12 +1,18 @@
 import * as THREE from "three";
 import type { VenueConfig } from "@/features/venues/types";
 import { usePoiStore } from "@/features/viewer/store/poiStore";
+import { hintKey } from "@/features/viewer/hints";
+import { useUiStore } from "@/features/viewer/store/uiStore";
 import { isTyping } from "./dom";
 import { pinWorldPosition, resolvePick } from "./picking";
 import type { SpatialIndex } from "./spatialIndex";
 
 // Pins farther than this from the camera are hidden, since the splat has no depth to hide them behind walls
 const MAX_PIN_DISTANCE = 12;
+// Pins start to fade here, and past the label distance only the dot is left, so a busy floor stays readable
+const FADE_FROM = 4;
+const LABEL_DISTANCE = 7;
+const FAR_OPACITY = 0.35;
 
 export function createPoiLayer(
   container: HTMLElement,
@@ -60,9 +66,26 @@ export function createPoiLayer(
   // While the cursor is captured, E inspects whatever sits under the crosshair
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.code !== "KeyE" || e.repeat || isTyping(e.target)) return;
-    if (document.pointerLockElement === null) return;
+    if (document.pointerLockElement === null) {
+      hintKey(
+        "inspect-paused",
+        "Click the scene first, then press E while looking at a place",
+      );
+      return;
+    }
     const found = resolvePick(pois, camera, 0, 0, config.floorHeight, index);
     select(found ? found.id : null);
+    if (found) {
+      // The card only shows while paused, so say what was picked and what to do with it
+      useUiStore
+        .getState()
+        .showToast(`${found.name} selected. Press G to guide, or Esc for more`);
+    } else {
+      hintKey(
+        "inspect-empty",
+        "Nothing to inspect here. Aim the dot at a pin or room, then press E",
+      );
+    }
   };
   window.addEventListener("keydown", onKeyDown);
 
@@ -79,7 +102,7 @@ export function createPoiLayer(
   function update() {
     const width = container.clientWidth;
     const height = container.clientHeight;
-    const selectedId = usePoiStore.getState().selectedId;
+    const { selectedId, hoveredId } = usePoiStore.getState();
 
     for (const { poi, el } of pins) {
       pinWorldPosition(poi, config.floorHeight, world);
@@ -94,6 +117,15 @@ export function createPoiLayer(
       }
 
       el.style.display = "";
+      const emphasised = poi.id === selectedId || poi.id === hoveredId;
+      const fade = Math.min(
+        1,
+        Math.max(0, (distance - FADE_FROM) / (MAX_PIN_DISTANCE - FADE_FROM)),
+      );
+      el.dataset.far = String(!emphasised && distance > LABEL_DISTANCE);
+      el.style.opacity = emphasised
+        ? "1"
+        : (1 - (1 - FAR_OPACITY) * fade).toFixed(2);
       const x = (screen.x * 0.5 + 0.5) * width;
       const y = (-screen.y * 0.5 + 0.5) * height;
       el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;

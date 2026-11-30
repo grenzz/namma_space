@@ -8,8 +8,16 @@
 export const POP_MS = 600;
 const POP_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const OVERLAY_ID = "ns-pop-overlay";
-export const MAX_BLUR = 28;
 const LOAD_TIMEOUT_MS = 800;
+// The route changes while the card is still growing, so the loading screen is already running underneath
+// when the card reaches full screen. This is how far into the growth that happens
+export const NAVIGATE_AT = 0.55;
+
+// The overlay is never dissolved while the card is still growing, a request to dissolve it waits for the end
+let playing = false;
+let clearWanted = false;
+// Rows of colour blocks the picture is reduced to before the loading screen takes over
+const MOSAIC_ROWS = 40;
 
 export interface Box {
   left: number;
@@ -36,11 +44,26 @@ export const px = (b: Box) => ({
   height: `${b.height}px`,
 });
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+// Pictures that finished loading. The loading screen reads them straight from here, so its first frame
+// never waits for a second download or decode of the same picture
+const loaded = new Map<string, HTMLImageElement>();
+
+/** The picture if it has already finished loading, otherwise null */
+export function cachedImage(src: string): HTMLImageElement | null {
+  const img = loaded.get(src);
+  return img && img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+/** Starts loading a picture ahead of time, resolves with it or null when it could not be loaded in time */
+export function preloadImage(src: string): Promise<HTMLImageElement | null> {
+  const hit = cachedImage(src);
+  if (hit) return Promise.resolve(hit);
   return new Promise((resolve) => {
     const img = new Image();
     const timer = window.setTimeout(() => resolve(null), LOAD_TIMEOUT_MS);
     img.onload = () => {
+      // Keep it even when the wait ran out, a later screen can still use it
+      loaded.set(src, img);
       window.clearTimeout(timer);
       resolve(img);
     };
@@ -67,14 +90,17 @@ export async function playPop(
   src: string,
   rect: { x: number; y: number; w: number; h: number },
   radius: number,
+  /** Called part way through the growth, which is the moment to start changing the route */
+  onMidway?: () => void,
 ): Promise<boolean> {
+  playing = false;
   clearPop();
-  const loaded = await loadImage(src);
-  if (!loaded || !loaded.naturalHeight) return false;
+  const picture = await preloadImage(src);
+  if (!picture || !picture.naturalHeight) return false;
 
   const W = window.innerWidth;
   const H = window.innerHeight;
-  const to = fit(loaded.naturalWidth / loaded.naturalHeight, W, H);
+  const to = fit(picture.naturalWidth / picture.naturalHeight, W, H);
   const from: Box = {
     left: rect.x,
     top: rect.y,
@@ -115,12 +141,40 @@ export async function playPop(
     width: "100%",
     height: "100%",
     objectFit: "cover",
-    filter: `blur(${MAX_BLUR}px)`,
+    position: "relative",
   });
-  stage.appendChild(img);
+
+  // The picture is already blocks of colour by the time it fills the screen, so a clear photo is never
+  // left standing while the loading screen starts. The sharp photo only lasts for the start of the growth.
+  const mosaic = document.createElement("canvas");
+  const rows = MOSAIC_ROWS;
+  const cols = Math.max(
+    1,
+    Math.round((rows * picture.naturalWidth) / picture.naturalHeight),
+  );
+  mosaic.width = cols;
+  mosaic.height = rows;
+  const mctx = mosaic.getContext("2d");
+  if (mctx) {
+    mctx.imageSmoothingQuality = "high";
+    mctx.drawImage(picture, 0, 0, cols, rows);
+  }
+  Object.assign(mosaic.style, {
+    position: "absolute",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+    imageRendering: "pixelated",
+    filter: "brightness(0.55)",
+  });
+  stage.append(mosaic, img);
 
   root.append(dark, backdrop, stage);
   document.body.appendChild(root);
+  playing = true;
+  clearWanted = false;
+  if (onMidway) window.setTimeout(onMidway, POP_MS * NAVIGATE_AT);
 
   const timing = { duration: POP_MS, easing: POP_EASE, fill: "forwards" as const };
   const fade = [{ opacity: 0 }, { opacity: 1 }];
@@ -132,7 +186,13 @@ export async function playPop(
       ],
       timing,
     ),
-    img.animate([{ filter: "blur(0px)" }, { filter: `blur(${MAX_BLUR}px)` }], timing),
+    mosaic.animate([{ filter: "brightness(1)" }, { filter: "brightness(0.55)" }], timing),
+    // The sharp photo gives way to the blocks while the card is still growing
+    img.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: POP_MS * 0.6,
+      easing: "ease-in",
+      fill: "forwards",
+    }),
     dark.animate(fade, timing),
     backdrop.animate(fade, timing),
     // The card shows the thumbnail, so the new picture is eased in over the first moments
@@ -141,14 +201,27 @@ export async function playPop(
   try {
     await Promise.all(running.map((a) => a.finished));
   } catch {
+    playing = false;
     clearPop();
     return false;
   }
+  playing = false;
+  // The loading screen asked for the overlay to go while it was still growing, so it goes now
+  if (clearWanted) clearPop();
   return true;
 }
 
-/** Dissolves the overlay into the loading screen, which shows the same picture underneath */
+/** Dissolves the overlay after the next two frames, so the picture underneath has been painted first */
+export function clearPopSoon() {
+  requestAnimationFrame(() => requestAnimationFrame(clearPop));
+}
+
+/** Dissolves the overlay away once the loading screen has drawn its first points underneath */
 export function clearPop() {
+  if (playing) {
+    clearWanted = true;
+    return;
+  }
   const root = document.getElementById(OVERLAY_ID);
   if (!root) return;
   root.removeAttribute("id");

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Poi, Vec2 } from "@/features/venues/types";
+import { usePoiStore } from "@/features/viewer/store/poiStore";
 import { useUiStore } from "@/features/viewer/store/uiStore";
 import { isFree, nearestFreePoint, type NavGrid } from "./navigation";
 
@@ -7,6 +8,8 @@ const STAND_DISTANCES = [1.5, 1.1, 0.7];
 const ANGLE_OFFSETS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI];
 
 interface Flight {
+  /** The place being flown to */
+  id: string;
   from: Vec2;
   to: Vec2;
   fromQuat: THREE.Quaternion;
@@ -61,6 +64,7 @@ export function createCameraTransition(
 
     const distance = Math.hypot(to[0] - from[0], to[1] - from[1]);
     flight = {
+      id: poi.id,
       from,
       to,
       fromQuat: camera.quaternion.clone(),
@@ -83,7 +87,13 @@ export function createCameraTransition(
     camera.position.z =
       flight.from[1] + (flight.to[1] - flight.from[1]) * eased;
     camera.quaternion.slerpQuaternions(flight.fromQuat, flight.toQuat, eased);
-    if (t >= 1) flight = null;
+    if (t >= 1) {
+      // Being there is the end of the selection, the same as arriving by guidance
+      const { id } = flight;
+      flight = null;
+      const pois = usePoiStore.getState();
+      if (pois.selectedId === id) pois.select(null);
+    }
     return flight !== null;
   }
 

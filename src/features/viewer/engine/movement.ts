@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
 import type { Vec3 } from "@/features/venues/types";
 import { resolveCollision, type CollisionMap } from "./collision";
+import { hintKey } from "@/features/viewer/hints";
+import { useUiStore } from "@/features/viewer/store/uiStore";
 import { isTyping } from "./dom";
 
 interface Options {
@@ -14,9 +16,13 @@ interface Options {
   collision?: CollisionMap;
 }
 
-const WALK_SPEED = 2.5;
+export const WALK_SPEED = 2.5;
 const SPRINT_SPEED = 5;
 const SMOOTHING = 10;
+// Sprinting opens the view by a few degrees, which gives a sense of speed
+const SPRINT_FOV_KICK = 6;
+const FOV_SMOOTHING = 6;
+const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
 
 export function createMovement(
   camera: THREE.PerspectiveCamera,
@@ -27,6 +33,17 @@ export function createMovement(
   const keys = new Set<string>();
   const velocity = new THREE.Vector2();
   const target = new THREE.Vector2();
+  // The view the scene started with, the sprint widening is added on top of it and fades back off
+  const baseFov = camera.fov;
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  function easeFov(dt: number, wanted: number) {
+    if (reduceMotion || Math.abs(camera.fov - wanted) < 0.01) return;
+    camera.fov += (wanted - camera.fov) * (1 - Math.exp(-FOV_SMOOTHING * dt));
+    camera.updateProjectionMatrix();
+  }
 
   camera.position.set(
     options.start[0],
@@ -44,6 +61,15 @@ export function createMovement(
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTyping(e.target)) return;
     keys.add(e.code);
+    if (
+      MOVE_KEYS.has(e.code) &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !controls.isLocked &&
+      !useUiStore.getState().searchOpen
+    ) {
+      hintKey("move-paused", "Click the scene first, then move with W A S D");
+    }
     if (e.code === "KeyP") {
       // Prints the current view as config lines, paste them into config.json
       const p = camera.position;
@@ -74,6 +100,7 @@ export function createMovement(
   function update(dt: number) {
     if (!controls.isLocked) {
       velocity.set(0, 0);
+      easeFov(dt, baseFov);
       return;
     }
 
@@ -87,6 +114,12 @@ export function createMovement(
     target.multiplyScalar(sprint ? SPRINT_SPEED : WALK_SPEED);
 
     velocity.lerp(target, 1 - Math.exp(-SMOOTHING * dt));
+    easeFov(
+      dt,
+      sprint && velocity.length() > WALK_SPEED * 1.3
+        ? baseFov + SPRINT_FOV_KICK
+        : baseFov,
+    );
 
     const prevX = camera.position.x;
     const prevZ = camera.position.z;

@@ -7,10 +7,14 @@ import HoloCard from "@/components/HoloCard";
 import { useVenueList } from "@/features/venues/hooks/useVenueList";
 import type { VenueSummary } from "@/features/venues/types";
 import { useTransitionStore } from "@/features/viewer/store/transitionStore";
-import { playPop } from "@/features/viewer/popTransition";
+import { playPop, preloadImage } from "@/features/viewer/popTransition";
 
 // The viewer code and the loading frame are fetched while the card is still growing, or earlier on hover
-const prefetchViewer = () => import("@/pages/ViewerPage");
+const prefetchViewer = () =>
+  Promise.all([
+    import("@/pages/ViewerPage"),
+    import("@/features/viewer/components/ViewerCanvas"),
+  ]);
 import { assetUrl } from "@/lib/assetUrl";
 import "./models.css";
 
@@ -102,7 +106,7 @@ function ModelCard({
   // The card grows to full screen on this page first, then the viewer opens already looking the same
   const prefetch = () => {
     void prefetchViewer();
-    new Image().src = assetUrl(venue.loadingImage ?? venue.thumbnail);
+    void preloadImage(assetUrl(venue.loadingImage ?? venue.thumbnail));
   };
 
   const open = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -125,12 +129,18 @@ function ModelCard({
       radius: 14,
     });
 
-    const go = () => navigate(`/${venue.id}`);
+    // The route changes while the card is still growing, so the loading screen is already running under it
+    let went = false;
+    const go = () => {
+      if (went) return;
+      went = true;
+      navigate(`/${venue.id}`);
+    };
     if (reduced()) {
       go();
       return;
     }
-    playPop(src, { x: r.left, y: r.top, w: r.width, h: r.height }, 14)
+    playPop(src, { x: r.left, y: r.top, w: r.width, h: r.height }, 14, go)
       .catch(() => false)
       .then(go);
   };

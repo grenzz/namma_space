@@ -166,6 +166,9 @@
 }
 
 .nm-poi-label {
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
   padding: 3px 9px;
   font:
     600 11px "Geist Variable",
@@ -190,6 +193,11 @@
     0 0 0 4px rgba(94, 234, 212, 0.25),
     0 0 14px rgba(94, 234, 212, 0.7);
   transition: transform 0.15s;
+}
+
+.nm-poi[data-far="true"] .nm-poi-label {
+  opacity: 0;
+  transform: translateY(4px);
 }
 
 .nm-poi:hover .nm-poi-dot,
@@ -229,6 +237,15 @@
   background: var(--nm-accent);
   border-radius: 999px;
   cursor: pointer;
+}
+
+.nm-action-ghost {
+  color: var(--nm-accent);
+  background: transparent;
+  border: 1px solid var(--nm-border);
+}
+.nm-action-ghost:hover {
+  background: rgba(94, 234, 212, 0.1);
 }
 
 .nm-search-button {
@@ -390,7 +407,6 @@
   position: absolute;
   top: 24px;
   left: 50%;
-  transform: translateX(-50%);
   z-index: var(--z-toast);
   padding: 10px 18px;
   font-size: 13px;
@@ -446,9 +462,9 @@
   justify-content: center;
   pointer-events: none;
 }
-.nm-hint[data-mode="tips"] {
+.nm-hint[data-mode="bar"] {
   align-items: flex-end;
-  padding-bottom: 28px;
+  padding-bottom: 14px;
 }
 .nm-hint-veil {
   position: absolute;
@@ -470,8 +486,11 @@
 }
 .nm-hint-tips {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  justify-content: center;
+  gap: 8px 18px;
+  max-width: calc(100vw - 32px);
   padding: 8px 16px;
   font-size: 12px;
   color: var(--nm-muted);
@@ -481,6 +500,10 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+}
+.nm-hint-keys {
+  display: inline-flex;
+  gap: 3px;
 }
 .nm-hint-tips .nm-kbd {
   min-width: 22px;
@@ -511,9 +534,189 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nm-poi-dot,
+  .nm-poi-label,
   .nm-switch,
   .nm-switch::after,
   .nm-search-jump {
     transition: none;
+  }
+}
+
+/* The one celebratory moment, a teal glow at the edges when a destination is reached */
+.nm-arrival {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(94, 234, 212, 0) 50%,
+    rgba(94, 234, 212, 0.36) 100%
+  );
+  animation: nm-arrival 1.1s ease-out forwards;
+}
+@keyframes nm-arrival {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-arrival {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Guidance pointer: says which way to turn, the way a game does */
+.nm-guide {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.nm-guide[data-on="true"] {
+  opacity: 1;
+}
+
+.nm-guide-hud {
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+  font-family: "Geist Variable", system-ui, sans-serif;
+  color: var(--nm-text);
+  text-shadow: 0 1px 8px rgba(3, 10, 10, 0.85);
+}
+
+.nm-guide-arrow {
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 0 10px rgba(94, 234, 212, 0.65));
+}
+.nm-guide-arrow svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.nm-guide-chevron {
+  fill: none;
+  stroke: var(--nm-accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.25;
+  animation: nm-guide-blink 1.1s ease-in-out infinite;
+}
+/* Facing the right way the pointer settles down, it only blinks hard when a turn is needed */
+.nm-guide[data-state="ahead"] .nm-guide-arrow {
+  opacity: 0.55;
+}
+
+.nm-guide-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.nm-guide[data-state="turn"] .nm-guide-label,
+.nm-guide[data-state="behind"] .nm-guide-label {
+  color: var(--nm-accent);
+}
+
+.nm-guide-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--nm-text);
+  background: var(--nm-bg);
+  border: 1px solid var(--nm-border);
+  border-radius: 999px;
+  text-shadow: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+/* A thin line along the bottom of the chip fills as the player nears the place */
+.nm-guide-chip {
+  position: relative;
+  overflow: hidden;
+}
+.nm-guide-chip::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--p, 0) * 100%);
+  height: 2px;
+  background: var(--nm-accent);
+  transition: width 0.3s ease-out;
+}
+.nm-guide-chip svg {
+  flex-shrink: 0;
+  color: var(--nm-accent);
+}
+.nm-guide-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nm-guide-chip b {
+  flex-shrink: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--nm-accent);
+}
+
+/* The side the turn is toward glows at the edge of the screen */
+.nm-guide-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: min(22vw, 220px);
+  opacity: 0;
+}
+.nm-guide-edge-left {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    rgba(94, 234, 212, 0.32),
+    rgba(94, 234, 212, 0)
+  );
+}
+.nm-guide-edge-right {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    rgba(94, 234, 212, 0.32),
+    rgba(94, 234, 212, 0)
+  );
+}
+@keyframes nm-guide-blink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-guide-chevron {
+    animation: none;
+    opacity: 0.8;
   }
 }

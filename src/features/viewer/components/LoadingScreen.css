@@ -9,8 +9,8 @@
   color: var(--nm-text);
   background: #030a0a;
   font-family: "Geist Variable", system-ui, sans-serif;
-  /* The fade waits a moment so the image can finish sharpening first */
-  transition: opacity 600ms ease 250ms;
+  /* The scene is revealed as the picture finishes, so the fade starts at once */
+  transition: opacity 450ms ease;
 }
 .ns-loading-screen.is-done {
   opacity: 0;

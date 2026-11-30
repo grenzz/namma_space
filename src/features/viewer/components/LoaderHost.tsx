@@ -30,6 +30,9 @@ export default function LoaderHost({
   });
   useEffect(() => () => useTransitionStore.getState().clear(), []);
 
+  // The loader state belongs to the page, so it is cleared when the page goes, not when the viewer remounts
+  useEffect(() => () => useLoaderStore.getState().reset(), []);
+
   if (gone && !error) return null;
 
   const status = !config
@@ -49,6 +52,7 @@ export default function LoaderHost({
         config?.loadingImage ? assetUrl(config.loadingImage) : (from?.src ?? null)
       }
       from={from}
+      imagePending={!config && !from}
       error={error}
       ready={ready}
       done={ready && settled && !error}

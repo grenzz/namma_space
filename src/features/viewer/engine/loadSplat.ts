@@ -3,6 +3,10 @@ import { SplatMesh } from "@sparkjsdev/spark";
 import type { VenueConfig } from "@/features/venues/types";
 import { assetUrl } from "@/lib/assetUrl";
 
+// Slows the download to test the loading screen, development only, switch it on with "slow" in the link
+const SLOW_LOAD = import.meta.env.DEV && window.location.href.includes("slow");
+const UNKNOWN_SIZE_GUESS = 20_000_000;
+
 export async function loadSplat(
   scene: THREE.Scene,
   config: VenueConfig,
@@ -18,12 +22,17 @@ export async function loadSplat(
   let received = 0;
 
   while (true) {
-    await new Promise((r) => setTimeout(r, 15)); // TEMP: slow the download to test the loader
+    if (SLOW_LOAD) await new Promise((r) => setTimeout(r, 15));
     const { done, value } = await reader.read();
     if (done) break;
     chunks.push(value);
     received += value.length;
-    if (total) onProgress?.(Math.min(received / total, 0.95));
+    // Without a Content-Length the best guess is a curve that keeps rising but never reaches the end
+    onProgress?.(
+      total
+        ? Math.min(received / total, 0.95)
+        : 0.9 * (received / (received + UNKNOWN_SIZE_GUESS)),
+    );
   }
 
   const bytes = new Uint8Array(received);

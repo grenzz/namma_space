@@ -7,6 +7,8 @@ interface LoaderState {
   error: string | null;
   /** The model is in the scene */
   ready: boolean;
+  /** The loading screen has drawn its first frame, the scene is only built after that so it cannot hold it up */
+  started: boolean;
   /** The loading screen has played its last sharpening step, so the scene can be revealed */
   settled: boolean;
   /** The loading screen has finished fading and can be removed */
@@ -20,6 +22,7 @@ const initial = {
   progress: 0,
   error: null,
   ready: false,
+  started: false,
   settled: false,
   gone: false,
   retry: null,

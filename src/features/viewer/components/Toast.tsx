@@ -21,6 +21,7 @@ export default function Toast() {
         <motion.div
           key={toast.nonce}
           className="nm-glass nm-toast"
+          style={{ x: "-50%" }}
           role="status"
           aria-live="polite"
           initial={{ opacity: 0, y: -8 }}

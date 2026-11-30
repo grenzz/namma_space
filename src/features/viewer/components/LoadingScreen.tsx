@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { PopFrom } from "../store/transitionStore";
 import { useLoaderStore } from "../store/loaderStore";
-import { clearPop, fit, px } from "../popTransition";
+import { cachedImage, clearPop, clearPopSoon, fit, px } from "../popTransition";
 import PointCloudFrame, { CLOUD_STAGES } from "./PointCloudFrame";
 import "./LoadingScreen.css";
 
@@ -24,6 +24,8 @@ interface LoadingScreenProps {
   image?: string | null;
   /** Set when the screen was opened from a gallery card, the card's own transition already ran */
   from?: PopFrom | null;
+  /** The picture is not known yet, it comes with the venue config, so there is nothing to skip */
+  imagePending?: boolean;
   error: string | null;
   /** The model is in the scene, the picture can go to its last step */
   ready?: boolean;
@@ -38,19 +40,24 @@ export default function LoadingScreen({
   status,
   image = null,
   from = null,
+  imagePending = false,
   error,
   ready = false,
   done = false,
   onRetry,
 }: LoadingScreenProps) {
   const [failed, setFailed] = useState(false);
-  const [aspect, setAspect] = useState<number | null>(null);
   const [view, setView] = useState(() => ({
     w: window.innerWidth,
     h: window.innerHeight,
   }));
   const src = image && !failed ? image : null;
   const arrived = Boolean(from);
+  // The gallery already loaded this picture, so the frame has its size on the very first render
+  const [aspect, setAspect] = useState<number | null>(() => {
+    const hit = image ? cachedImage(image) : null;
+    return hit ? hit.naturalWidth / hit.naturalHeight : null;
+  });
 
   useEffect(() => {
     const onResize = () =>
@@ -59,18 +66,11 @@ export default function LoadingScreen({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // The card transition overlay can go once this screen shows the same picture beneath it
+  // Never leave the overlay behind, even if the picture could not be drawn
   useEffect(() => {
-    if (aspect === null) return;
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(clearPop);
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
-    };
-  }, [aspect]);
+    const timer = window.setTimeout(clearPop, 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const box = aspect !== null ? fit(aspect, view.w, view.h) : null;
   const pct = Math.round(clamp01(progress) * 100);
@@ -78,8 +78,11 @@ export default function LoadingScreen({
 
   // Without a picture there is nothing to play, so the scene can be revealed as soon as it is ready
   useEffect(() => {
-    if (!src) useLoaderStore.getState().report({ settled: true });
-  }, [src]);
+    if (!src && !imagePending) {
+      useLoaderStore.getState().report({ started: true, settled: true });
+      clearPopSoon();
+    }
+  }, [src, imagePending]);
 
   return (
     <div
@@ -106,6 +109,11 @@ export default function LoadingScreen({
             onAspect={setAspect}
             onFail={() => setFailed(true)}
             onStage={setCloudStage}
+            onStarted={() => {
+              useLoaderStore.getState().report({ started: true });
+              // The card overlay dissolves now that the first points are on screen
+              clearPopSoon();
+            }}
             onSettled={() => useLoaderStore.getState().report({ settled: true })}
           />
         </div>

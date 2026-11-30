@@ -17,9 +17,11 @@ import { useNavStore } from "../store/navStore";
 import { usePoiStore } from "../store/poiStore";
 import { useUiStore } from "../store/uiStore";
 import { useLoaderStore } from "../store/loaderStore";
+import ArrivalPulse from "./ArrivalPulse";
 import BackButton from "./BackButton";
 import ControlsHint from "./ControlsHint";
 import Crosshair from "./Crosshair";
+import GuideArrow from "./GuideArrow";
 import Minimap from "./Minimap";
 import PoiCard from "./PoiCard";
 import SearchPanel from "./SearchPanel";
@@ -44,6 +46,15 @@ export default function ViewerCanvas({
   const [error, setError] = useState<string | null>(null);
   const [loaderGone, setLoaderGone] = useState(false);
   const settled = useLoaderStore((s) => s.settled);
+  const started = useLoaderStore((s) => s.started);
+  // Building the scene blocks the page for a moment, so it waits for the loading screen to draw first
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaited(true), 700);
+    return () => window.clearTimeout(timer);
+  }, []);
+  // One flag instead of two: it only ever turns on, so the scene is built once and the download never restarts
+  const go = started || waited;
   const [attempt, setAttempt] = useState(0);
   const [searchParams] = useSearchParams();
   const deepLinkApplied = useRef(false);
@@ -66,13 +77,13 @@ export default function ViewerCanvas({
     }
     // The loading screen fades out once its last sharpening step is done, wait for that fade to finish
     if (!settled) return;
-    const timer = window.setTimeout(() => setLoaderGone(true), 1000);
+    const timer = window.setTimeout(() => setLoaderGone(true), 500);
     return () => window.clearTimeout(timer);
   }, [loadedSplat, settled]);
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || !go) return;
 
     let cancelled = false;
     let splat: SplatMesh | null = null;
@@ -92,7 +103,11 @@ export default function ViewerCanvas({
       return;
     }
 
-    loadSplat(ctx.scene, config, setProgress, controller.signal)
+    // Progress only moves forward within one attempt, the reset to 0 happens when the attempt is cleaned up
+    const onProgress = (value: number) =>
+      setProgress((prev) => Math.max(prev, value));
+
+    loadSplat(ctx.scene, config, onProgress, controller.signal)
       .then((s) => {
         if (cancelled) {
           s.dispose();
@@ -114,7 +129,7 @@ export default function ViewerCanvas({
       setError(null);
       ctx.dispose();
     };
-  }, [config, attempt]);
+  }, [config, attempt, go]);
 
   // A shared link opens with its place selected, and guidance on when asked for
   useEffect(() => {
@@ -148,7 +163,6 @@ export default function ViewerCanvas({
       retry,
     });
   }, [progress, error, loadedSplat, loaderGone, retry]);
-  useEffect(() => () => useLoaderStore.getState().reset(), []);
 
   return (
     <div
@@ -162,6 +176,8 @@ export default function ViewerCanvas({
           <BackButton paused={paused} />
           <ControlsHint />
           <Crosshair pois={pois} />
+          <GuideArrow pois={pois} metersPerUnit={config.metersPerUnit} />
+          <ArrivalPulse />
           <Toast />
           <Minimap config={config} />
           <SearchPanel
@@ -170,6 +186,7 @@ export default function ViewerCanvas({
             metersPerUnit={config.metersPerUnit}
           />
           <PoiCard
+            paused={paused}
             venueId={venueId}
             pois={pois}
             metersPerUnit={config.metersPerUnit}

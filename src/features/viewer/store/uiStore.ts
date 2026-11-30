@@ -7,6 +7,8 @@ interface UiState {
   jumpRequest: { id: string; nonce: number } | null;
   /** Bumped when walking should resume, the scene reacts by recapturing the mouse */
   resumeNonce: number;
+  /** Bumped when the player reaches a destination, the screen answers with a brief glow */
+  arrivalNonce: number;
   /** A short message shown for a moment, the nonce lets the same text show twice */
   toast: { message: string; nonce: number } | null;
   openSearch: () => void;
@@ -15,6 +17,7 @@ interface UiState {
   jumpTo: (id: string) => void;
   requestResume: () => void;
   showToast: (message: string) => void;
+  markArrival: () => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -23,6 +26,7 @@ export const useUiStore = create<UiState>((set) => ({
   jumpRequest: null,
   resumeNonce: 0,
   toast: null,
+  arrivalNonce: 0,
   openSearch: () => set({ searchOpen: true }),
   closeSearch: () => set({ searchOpen: false }),
   toggleMinimap: () => set((s) => ({ minimapVisible: !s.minimapVisible })),
@@ -33,4 +37,5 @@ export const useUiStore = create<UiState>((set) => ({
   requestResume: () => set((s) => ({ resumeNonce: s.resumeNonce + 1 })),
   showToast: (message) =>
     set((s) => ({ toast: { message, nonce: (s.toast?.nonce ?? 0) + 1 } })),
+  markArrival: () => set((s) => ({ arrivalNonce: s.arrivalNonce + 1 })),
 }));

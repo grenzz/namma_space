@@ -7,6 +7,8 @@ interface NavProgress {
   failed: boolean;
   /** True when the place is not on walkable floor and the route ends at the nearest spot */
   snapped: boolean;
+  /** The longest the route has been since guidance started, so the progress only ever moves toward the goal */
+  total: number | null;
 }
 
 interface NavState extends NavProgress {
@@ -16,7 +18,12 @@ interface NavState extends NavProgress {
   setProgress: (progress: NavProgress) => void;
 }
 
-const IDLE: NavProgress = { remaining: null, failed: false, snapped: false };
+const IDLE: NavProgress = {
+  remaining: null,
+  failed: false,
+  snapped: false,
+  total: null,
+};
 
 export const useNavStore = create<NavState>((set) => ({
   destinationId: null,
