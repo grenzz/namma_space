@@ -10,6 +10,7 @@ import {
 import { useSearchParams } from "react-router-dom";
 import type { SplatMesh } from "@sparkjsdev/spark";
 import { createScene } from "../engine/createScene";
+import { checkGraphics } from "../engine/gpuCheck";
 import { loadSplat } from "../engine/loadSplat";
 import { createSpatialIndex } from "../engine/spatialIndex";
 import { parseDeepLink } from "../deepLink";
@@ -59,6 +60,8 @@ export default function ViewerCanvas({
   const [searchParams] = useSearchParams();
   const deepLinkApplied = useRef(false);
   const [paused, setPaused] = useState(true);
+  // Set when the browser is drawing on the CPU, shown once as a toast after the loading screen
+  const softwareRenderer = useRef(false);
 
   // The cursor is free before the first click and after Esc, which is when the back button shows
   useEffect(() => {
@@ -84,6 +87,17 @@ export default function ViewerCanvas({
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !go) return;
+
+    // Checked before the model download so an unsupported browser fails at once with a useful message
+    const graphics = checkGraphics();
+    if (!graphics.ok) {
+      setError(graphics.message);
+      return;
+    }
+    softwareRenderer.current = graphics.software;
+    console.info(
+      `[graphics] ${graphics.renderer}${graphics.software ? " (software)" : ""}`,
+    );
 
     let cancelled = false;
     let splat: SplatMesh | null = null;
@@ -130,6 +144,16 @@ export default function ViewerCanvas({
       ctx.dispose();
     };
   }, [config, attempt, go]);
+
+  useEffect(() => {
+    if (!loaderGone || !softwareRenderer.current) return;
+    softwareRenderer.current = false;
+    useUiStore
+      .getState()
+      .showToast(
+        "Your browser is not using the graphics card, so the view may be slow. Turn on hardware acceleration for a smoother walk.",
+      );
+  }, [loaderGone]);
 
   // A shared link opens with its place selected, and guidance on when asked for
   useEffect(() => {

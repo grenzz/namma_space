@@ -33,7 +33,11 @@ export function createScene(
   config: VenueConfig,
   hooks: SceneHooks = {},
 ): SceneContext {
-  const renderer = new THREE.WebGLRenderer({ antialias: false });
+  const renderer = new THREE.WebGLRenderer({
+    antialias: false,
+    // A hint for laptops with two graphics chips, it asks for the stronger one
+    powerPreference: "high-performance",
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
