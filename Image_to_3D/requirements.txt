@@ -1,0 +1,6 @@
+# Python dependencies for the helper scripts in this folder
+# (frame.py, timeline.py, split_cells.py, merge_cells.py, read_write_model.py).
+# COLMAP (built with CUDA) and OpenSplat are separate binaries, see ../README.md.
+opencv-python>=4.8
+numpy>=1.24
+plyfile>=1.0
