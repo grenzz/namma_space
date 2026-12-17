@@ -3,6 +3,7 @@ import type { Poi, Vec2 } from "@/features/venues/types";
 import { usePoiStore } from "@/features/viewer/store/poiStore";
 import { useUiStore } from "@/features/viewer/store/uiStore";
 import { isFree, nearestFreePoint, type NavGrid } from "./navigation";
+import type { FloorHeightAt } from "./floorHeight";
 
 const STAND_DISTANCES = [1.5, 1.1, 0.7];
 const ANGLE_OFFSETS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI];
@@ -12,6 +13,9 @@ interface Flight {
   id: string;
   from: Vec2;
   to: Vec2;
+  /** Eye height at the start and at the end, so the flight climbs a stair along the way */
+  fromY: number;
+  toY: number;
   fromQuat: THREE.Quaternion;
   toQuat: THREE.Quaternion;
   start: number;
@@ -22,6 +26,8 @@ export function createCameraTransition(
   camera: THREE.PerspectiveCamera,
   pois: Poi[],
   grid: NavGrid,
+  floorAt: FloorHeightAt,
+  eyeHeight: number,
 ) {
   let flight: Flight | null = null;
   const lookMatrix = new THREE.Matrix4();
@@ -47,13 +53,10 @@ export function createCameraTransition(
 
     const to = standPoint(poi);
     const from: Vec2 = [camera.position.x, camera.position.z];
-    const eye = new THREE.Vector3(to[0], camera.position.y, to[1]);
+    const toY = floorAt(to[0], to[1]) + eyeHeight;
+    const eye = new THREE.Vector3(to[0], toY, to[1]);
     // Face the POI level with the eyes so the view does not tilt up or down
-    const target = new THREE.Vector3(
-      poi.position[0],
-      camera.position.y,
-      poi.position[1],
-    );
+    const target = new THREE.Vector3(poi.position[0], toY, poi.position[1]);
     const toQuat = new THREE.Quaternion();
     if (eye.distanceToSquared(target) > 1e-6) {
       lookMatrix.lookAt(eye, target, up);
@@ -67,6 +70,8 @@ export function createCameraTransition(
       id: poi.id,
       from,
       to,
+      fromY: camera.position.y,
+      toY,
       fromQuat: camera.quaternion.clone(),
       toQuat,
       start: performance.now(),
@@ -86,6 +91,7 @@ export function createCameraTransition(
       flight.from[0] + (flight.to[0] - flight.from[0]) * eased;
     camera.position.z =
       flight.from[1] + (flight.to[1] - flight.from[1]) * eased;
+    camera.position.y = flight.fromY + (flight.toY - flight.fromY) * eased;
     camera.quaternion.slerpQuaternions(flight.fromQuat, flight.toQuat, eased);
     if (t >= 1) {
       // Being there is the end of the selection, the same as arriving by guidance

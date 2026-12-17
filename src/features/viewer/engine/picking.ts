@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Poi, Vec2 } from "@/features/venues/types";
 import { pointInPolygon } from "./collision";
+import { floorAt, type Floor } from "./floorHeight";
 import { polygonArea, type SpatialIndex } from "./spatialIndex";
 
 const DEFAULT_PIN_HEIGHT = 1.2;
@@ -15,26 +16,39 @@ const pinPoint = new THREE.Vector3();
 
 export function pinWorldPosition(
   poi: Poi,
-  floorY: number,
+  floor: Floor,
   out = new THREE.Vector3(),
 ) {
   return out.set(
     poi.position[0],
-    floorY + (poi.pinHeight ?? DEFAULT_PIN_HEIGHT),
+    floorAt(floor, poi.position[0], poi.position[1]) +
+      (poi.pinHeight ?? DEFAULT_PIN_HEIGHT),
     poi.position[1],
   );
 }
 
-/** Where a screen point hits the floor, as [x, z], or null if it points at the sky */
+/**
+ * Where a screen point hits the floor, as [x, z], or null if it points at the sky.
+ * On a venue with stairs the floor plane is moved to the height found under the first
+ * guess and tried again, which settles on the right step within a few passes.
+ */
 export function floorPointFromScreen(
   camera: THREE.Camera,
   ndcX: number,
   ndcY: number,
-  floorY: number,
+  floor: Floor,
 ): Vec2 | null {
-  floorPlane.constant = -floorY;
   raycaster.setFromCamera(ndcPoint.set(ndcX, ndcY), camera);
-  return raycaster.ray.intersectPlane(floorPlane, hit) ? [hit.x, hit.z] : null;
+  let y = floorAt(floor, camera.position.x, camera.position.z);
+  const passes = typeof floor === "number" ? 1 : 3;
+  let found: Vec2 | null = null;
+  for (let i = 0; i < passes; i++) {
+    floorPlane.constant = -y;
+    if (!raycaster.ray.intersectPlane(floorPlane, hit)) return null;
+    found = [hit.x, hit.z];
+    y = floorAt(floor, hit.x, hit.z);
+  }
+  return found;
 }
 
 /** The POI whose zone contains the point, preferring the smallest zone when zones overlap */
@@ -59,12 +73,12 @@ export function poiNearScreenPoint(
   camera: THREE.Camera,
   ndcX: number,
   ndcY: number,
-  floorY: number,
+  floor: Floor,
 ): Poi | null {
   let best: Poi | null = null;
   let bestDist = PIN_PICK_RADIUS;
   for (const poi of pois) {
-    pinWorldPosition(poi, floorY, pinPoint).project(camera);
+    pinWorldPosition(poi, floor, pinPoint).project(camera);
     if (pinPoint.z < -1 || pinPoint.z > 1) continue;
     const d = Math.hypot(pinPoint.x - ndcX, pinPoint.y - ndcY);
     if (d < bestDist) {
@@ -81,14 +95,14 @@ export function resolvePick(
   camera: THREE.Camera,
   ndcX: number,
   ndcY: number,
-  floorY: number,
+  floor: Floor,
   index?: SpatialIndex,
 ): Poi | null {
-  const pin = poiNearScreenPoint(pois, camera, ndcX, ndcY, floorY);
+  const pin = poiNearScreenPoint(pois, camera, ndcX, ndcY, floor);
   if (pin) return pin;
-  const floor = floorPointFromScreen(camera, ndcX, ndcY, floorY);
-  if (!floor) return null;
+  const point = floorPointFromScreen(camera, ndcX, ndcY, floor);
+  if (!point) return null;
   return index
-    ? (index.zonesAt(floor[0], floor[1])[0] ?? null)
-    : poiAtFloorPoint(pois, floor);
+    ? (index.zonesAt(point[0], point[1])[0] ?? null)
+    : poiAtFloorPoint(pois, point);
 }

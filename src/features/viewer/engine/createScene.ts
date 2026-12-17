@@ -8,6 +8,7 @@ import { createRouteLayer } from "./routeLayer";
 import { createCameraTransition } from "./cameraTransition";
 import { createNavGrid, isFree, nearestFreePoint } from "./navigation";
 import { createSpatialIndex } from "./spatialIndex";
+import { createFloorHeight } from "./floorHeight";
 import { live, resetLive } from "./liveState";
 import type { VenueConfig } from "@/features/venues/types";
 import Stats from "three/examples/jsm/libs/stats.module.js";
@@ -70,6 +71,7 @@ export function createScene(
     radius: config.playerRadius,
   });
   const index = createSpatialIndex(config.pois ?? []);
+  const floorAt = createFloorHeight(config.floorHeight, config.heightZones);
 
   // A start point inside a wall or outside the floor would leave the player stuck, so move it onto the floor
   let [startX, startY, startZ] = config.startPosition;
@@ -83,6 +85,7 @@ export function createScene(
     yaw: config.startYaw,
     pitch: config.startPitch,
     floorHeight: config.floorHeight,
+    heightAt: floorAt,
     eyeHeight: EYE_HEIGHT,
     collision: {
       walkable: config.walkable,
@@ -91,9 +94,15 @@ export function createScene(
     },
   });
 
-  const poiLayer = createPoiLayer(container, camera, config, index);
-  const routeLayer = createRouteLayer(scene, camera, config, nav);
-  const transition = createCameraTransition(camera, config.pois ?? [], nav);
+  const poiLayer = createPoiLayer(container, camera, config, index, floorAt);
+  const routeLayer = createRouteLayer(scene, camera, config, nav, floorAt);
+  const transition = createCameraTransition(
+    camera,
+    config.pois ?? [],
+    nav,
+    floorAt,
+    EYE_HEIGHT,
+  );
 
   // Recapture the mouse once search is done, the key press that chose a result counts as the click
   const unsubscribeUi = useUiStore.subscribe((state, prev) => {
@@ -126,6 +135,13 @@ export function createScene(
       if (obstacle.length >= 3) {
         zones.add(createPolygonLine(obstacle, config.floorHeight, 0xff0000));
       }
+    }
+    // Stairs and raised floor in blue, drawn at the height they give the floor
+    for (const zone of config.heightZones) {
+      const y = zone.ramp
+        ? (zone.ramp.fromHeight + zone.ramp.toHeight) / 2
+        : (zone.height ?? config.floorHeight);
+      zones.add(createPolygonLine(zone.polygon, y, 0x3399ff));
     }
     scene.add(zones);
 

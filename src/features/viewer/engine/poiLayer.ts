@@ -6,6 +6,7 @@ import { useUiStore } from "@/features/viewer/store/uiStore";
 import { isTyping } from "./dom";
 import { pinWorldPosition, resolvePick } from "./picking";
 import type { SpatialIndex } from "./spatialIndex";
+import type { FloorHeightAt } from "./floorHeight";
 
 // Pins farther than this from the camera are hidden, since the splat has no depth to hide them behind walls
 const MAX_PIN_DISTANCE = 12;
@@ -19,6 +20,7 @@ export function createPoiLayer(
   camera: THREE.PerspectiveCamera,
   config: VenueConfig,
   index: SpatialIndex,
+  floorAt: FloorHeightAt,
 ) {
   const pois = config.pois ?? [];
   const { select } = usePoiStore.getState();
@@ -73,7 +75,7 @@ export function createPoiLayer(
       );
       return;
     }
-    const found = resolvePick(pois, camera, 0, 0, config.floorHeight, index);
+    const found = resolvePick(pois, camera, 0, 0, floorAt, index);
     select(found ? found.id : null);
     if (found) {
       // The card only shows while paused, so say what was picked and what to do with it
@@ -93,7 +95,7 @@ export function createPoiLayer(
     const { hoveredId, setHovered } = usePoiStore.getState();
     const found =
       document.pointerLockElement !== null
-        ? resolvePick(pois, camera, 0, 0, config.floorHeight, index)
+        ? resolvePick(pois, camera, 0, 0, floorAt, index)
         : null;
     const next = found ? found.id : null;
     if (next !== hoveredId) setHovered(next);
@@ -105,7 +107,7 @@ export function createPoiLayer(
     const { selectedId, hoveredId } = usePoiStore.getState();
 
     for (const { poi, el } of pins) {
-      pinWorldPosition(poi, config.floorHeight, world);
+      pinWorldPosition(poi, floorAt, world);
       const distance = camera.position.distanceTo(world);
       screen.copy(world).project(camera);
 

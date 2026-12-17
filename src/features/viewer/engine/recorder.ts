@@ -24,6 +24,19 @@ export function createRecorder(camera: THREE.PerspectiveCamera) {
         `{ "id": "", "name": "", "category": "", "position": [${x}, ${z}] },`,
       );
     }
+    if (e.code === "KeyJ") {
+      // A point for a ramp, stand at the bottom of the stairs for "from" and at the top for "to"
+      console.log(
+        `[${camera.position.x.toFixed(2)}, ${camera.position.z.toFixed(2)}]`,
+      );
+    }
+    if (e.code === "KeyH") {
+      // The corners recorded so far as a flat raised floor, set the height and paste it into heightZones
+      console.log(
+        `{ "polygon": ${JSON.stringify(points)}, "height": 0 },`,
+      );
+      points.length = 0;
+    }
     if (e.code === "KeyV") {
       console.log(JSON.stringify(points));
       points.length = 0;

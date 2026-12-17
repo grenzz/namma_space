@@ -4,5 +4,12 @@
     "name": "R&D @ IIITD",
     "thumbnail": "/venues/rnd_iiitd/thumbnail.png",
     "loadingImage": "/venues/rnd_iiitd/load.png"
+  },
+  {
+    "id": "auditorium",
+    "name": "Auditorium @ IITB",
+    "thumbnail": "/venues/auditorium/auditorium_iitb.png",
+    "loadingImage": "/venues/auditorium/auditorium_iitb.png"
+    
   }
 ]

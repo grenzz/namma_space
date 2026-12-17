@@ -1,4 +1,4 @@
-import type { Poi, Vec2, Vec3, VenueConfig } from "./types";
+import type { HeightZone, Poi, Vec2, Vec3, VenueConfig } from "./types";
 import { pointInPolygon } from "@/features/viewer/engine/collision";
 
 export interface VenueIssue {
@@ -106,6 +106,57 @@ export function normalizeVenue(raw: unknown): NormalizedVenue {
     });
   }
 
+  const heightZones: HeightZone[] = [];
+  if (Array.isArray(raw.heightZones)) {
+    raw.heightZones.forEach((entry, i) => {
+      const label = `Height zone ${i + 1}`;
+      if (!isRecord(entry))
+        return warn(`${label} was ignored since it is not an object`);
+      const polygon = readPolygon(entry.polygon);
+      if (!polygon)
+        return warn(
+          `${label} was ignored since its polygon has fewer than 3 valid points`,
+        );
+
+      const ramp = entry.ramp;
+      if (ramp !== undefined) {
+        if (
+          !isRecord(ramp) ||
+          !isVec(ramp.from, 2) ||
+          !isVec(ramp.to, 2) ||
+          !isNum(ramp.fromHeight) ||
+          !isNum(ramp.toHeight)
+        ) {
+          return warn(
+            `${label} was ignored since its ramp needs from, to, fromHeight and toHeight`,
+          );
+        }
+        const from = ramp.from as Vec2;
+        const to = ramp.to as Vec2;
+        if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 1e-6) {
+          return warn(
+            `${label} was ignored since its ramp starts and ends at the same point`,
+          );
+        }
+        heightZones.push({
+          polygon,
+          ramp: {
+            from,
+            to,
+            fromHeight: ramp.fromHeight,
+            toHeight: ramp.toHeight,
+          },
+        });
+        return;
+      }
+
+      if (!isNum(entry.height)) {
+        return warn(`${label} was ignored since it has no height or ramp`);
+      }
+      heightZones.push({ polygon, height: entry.height });
+    });
+  }
+
   const angle = (value: unknown, name: string, limit: number): number => {
     if (value === undefined) return 0;
     if (!isNum(value)) {
@@ -158,6 +209,7 @@ export function normalizeVenue(raw: unknown): NormalizedVenue {
     playerRadius,
     walkable,
     obstacles,
+    heightZones,
     pois: [],
     metersPerUnit:
       isNum(raw.metersPerUnit) && raw.metersPerUnit > 0

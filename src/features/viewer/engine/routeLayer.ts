@@ -7,12 +7,15 @@ import { hintKey } from "@/features/viewer/hints";
 import { isTyping } from "./dom";
 import { live } from "./liveState";
 import { findRoute, type NavGrid } from "./navigation";
+import type { FloorHeightAt } from "./floorHeight";
 
 const REROUTE_MS = 250;
 const REROUTE_MOVE = 0.15;
 // Checked every frame, so even a sprint cannot skip past the destination between route updates
 const ARRIVE_DIST = 0.8;
 const LIFT = 0.03;
+// The longest piece of route line drawn in one go, short enough to follow a flight of stairs
+const LINE_STEP = 0.25;
 const COLOR = 0x5eead4;
 
 // The thin line under the arrows, it keeps the path readable around corners
@@ -100,7 +103,7 @@ void main() {
 }`;
 
 /** Arrows along the route, anchored to the goal so they hold still while the player walks */
-function buildArrows(points: Vec2[], y: number) {
+function buildArrows(points: Vec2[], floorAt: FloorHeightAt) {
   const pos: number[] = [];
   const fromGoal: number[] = [];
   const fromStart: number[] = [];
@@ -132,6 +135,7 @@ function buildArrows(points: Vec2[], y: number) {
     const dz = (bz - az) / len;
     const sx = -dz;
     const sz = dx;
+    const y = floorAt(cx, cz) + LIFT;
 
     for (const triangle of CHEVRON) {
       for (const [lx, ly] of triangle) {
@@ -156,8 +160,24 @@ function buildArrows(points: Vec2[], y: number) {
   return geometry;
 }
 
+/** Splits long segments, so a line that crosses a stair follows the rise instead of cutting through it */
+function densify(points: Vec2[], step: number): Vec2[] {
+  const out: Vec2[] = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const [ax, az] = points[i - 1];
+    const [bx, bz] = points[i];
+    const pieces = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / step));
+    for (let k = 1; k <= pieces; k++) {
+      const t = k / pieces;
+      out.push([ax + (bx - ax) * t, az + (bz - az) * t]);
+    }
+  }
+  return out;
+}
+
 /** The thin line with round joints under the arrows */
-function buildLine(points: Vec2[], y: number) {
+function buildLine(route: Vec2[], floorAt: FloorHeightAt) {
+  const points = densify(route, LINE_STEP);
   const pos: number[] = [];
   const half = LINE_WIDTH / 2;
   const tri = (
@@ -168,7 +188,17 @@ function buildLine(points: Vec2[], y: number) {
     cx: number,
     cz: number,
   ) => {
-    pos.push(ax, y, az, bx, y, bz, cx, y, cz);
+    pos.push(
+      ax,
+      floorAt(ax, az) + LIFT,
+      az,
+      bx,
+      floorAt(bx, bz) + LIFT,
+      bz,
+      cx,
+      floorAt(cx, cz) + LIFT,
+      cz,
+    );
   };
 
   for (let i = 1; i < points.length; i++) {
@@ -228,6 +258,7 @@ export function createRouteLayer(
   camera: THREE.PerspectiveCamera,
   config: VenueConfig,
   grid: NavGrid,
+  floorAt: FloorHeightAt,
 ) {
   const pois = config.pois ?? [];
 
@@ -422,14 +453,14 @@ export function createRouteLayer(
       return;
     }
 
-    const y = config.floorHeight + LIFT;
     const end = route.points[route.points.length - 1];
+    const endFloor = floorAt(end[0], end[1]);
     line.geometry.dispose();
-    line.geometry = buildLine(route.points, y);
+    line.geometry = buildLine(route.points, floorAt);
     arrows.geometry.dispose();
-    arrows.geometry = buildArrows(route.points, y);
-    goal.position.set(end[0], y, end[1]);
-    beam.position.set(end[0], config.floorHeight, end[1]);
+    arrows.geometry = buildArrows(route.points, floorAt);
+    goal.position.set(end[0], endFloor + LIFT, end[1]);
+    beam.position.set(end[0], endFloor, end[1]);
     root.visible = true;
     live.route = route.points;
     lastPoints = route.points;

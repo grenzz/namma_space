@@ -22,6 +22,25 @@ export interface Poi {
   pinHeight?: number;
 }
 
+/**
+ * A patch of floor that sits above or below floorHeight, for stairs, landings and stages.
+ * Give it either a flat height or a ramp. Heights are world heights of the floor, the
+ * same frame as floorHeight. When zones overlap the one listed last wins.
+ */
+export interface HeightZone {
+  /** Outline [x, z] of the patch, in the same frame as walkable and obstacles */
+  polygon: Vec2[];
+  /** Floor height over the whole patch, used when there is no ramp */
+  height?: number;
+  /** The floor climbs in a straight line from one point to another, as a flight of stairs does */
+  ramp?: {
+    from: Vec2;
+    to: Vec2;
+    fromHeight: number;
+    toHeight: number;
+  };
+}
+
 export interface VenueConfig {
   id: string;
   name: string;
@@ -42,6 +61,8 @@ export interface VenueConfig {
   playerRadius: number;
   walkable: Vec2[];
   obstacles: Vec2[][];
+  /** Stairs and other raised or sunken floor, empty on a flat venue */
+  heightZones: HeightZone[];
   pois: Poi[];
   /** Real world meters per model unit, set once the model is calibrated against a known length */
   metersPerUnit?: number;

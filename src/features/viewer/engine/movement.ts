@@ -12,6 +12,8 @@ interface Options {
   yaw?: number;
   pitch?: number;
   floorHeight: number;
+  /** Floor height at a point, so the eyes rise and fall on stairs. Without it the floor is flat */
+  heightAt?: (x: number, z: number) => number;
   eyeHeight: number;
   collision?: CollisionMap;
 }
@@ -22,6 +24,8 @@ const SMOOTHING = 10;
 // Sprinting opens the view by a few degrees, which gives a sense of speed
 const SPRINT_FOV_KICK = 6;
 const FOV_SMOOTHING = 6;
+// How quickly the eyes follow the floor up and down a stair, higher is snappier
+const HEIGHT_SMOOTHING = 14;
 const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
 
 export function createMovement(
@@ -45,9 +49,24 @@ export function createMovement(
     camera.updateProjectionMatrix();
   }
 
+  const eyeLevelAt = (x: number, z: number) =>
+    (options.heightAt ? options.heightAt(x, z) : options.floorHeight) +
+    options.eyeHeight;
+
+  /** Eases the eyes toward the floor under the player, so a step is a glide and not a snap */
+  function easeHeight(dt: number) {
+    const wanted = eyeLevelAt(camera.position.x, camera.position.z);
+    if (Math.abs(camera.position.y - wanted) < 1e-4) {
+      camera.position.y = wanted;
+      return;
+    }
+    camera.position.y +=
+      (wanted - camera.position.y) * (1 - Math.exp(-HEIGHT_SMOOTHING * dt));
+  }
+
   camera.position.set(
     options.start[0],
-    options.floorHeight + options.eyeHeight,
+    eyeLevelAt(options.start[0], options.start[2]),
     options.start[2],
   );
   // YXZ keeps the horizon level, the same order the mouse look uses
@@ -101,6 +120,7 @@ export function createMovement(
     if (!controls.isLocked) {
       velocity.set(0, 0);
       easeFov(dt, baseFov);
+      easeHeight(dt);
       return;
     }
 
@@ -137,7 +157,7 @@ export function createMovement(
       camera.position.x = nx;
       camera.position.z = nz;
     }
-    camera.position.y = options.floorHeight + options.eyeHeight;
+    easeHeight(dt);
   }
 
   function dispose() {
