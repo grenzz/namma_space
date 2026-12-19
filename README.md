@@ -141,8 +141,6 @@ The repository contains a Docker environment with pinned versions for the recons
 | gsplat | 1.4.0 |
 | Default GPU architecture | `sm_120` (Blackwell / RTX 50 series) |
 
-> **Pipeline note:** Some project documentation and credit notes also refer to OpenSplat. The Dockerfile and `Image_to_3D/README.md` currently define the reproducible container environment around Nerfstudio Splatfacto and gsplat. This README describes the checked-in environment rather than assuming that every existing model was trained with the same toolchain.
-
 ### 5. Static model delivery
 
 The prepared PLY model is stored with the corresponding venue under `public/venues/<venue-id>/`. The venue's `config.json` references the model and defines how it should be positioned and explored.
