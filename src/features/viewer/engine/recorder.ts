@@ -32,9 +32,7 @@ export function createRecorder(camera: THREE.PerspectiveCamera) {
     }
     if (e.code === "KeyH") {
       // The corners recorded so far as a flat raised floor, set the height and paste it into heightZones
-      console.log(
-        `{ "polygon": ${JSON.stringify(points)}, "height": 0 },`,
-      );
+      console.log(`{ "polygon": ${JSON.stringify(points)}, "height": 0 },`);
       points.length = 0;
     }
     if (e.code === "KeyV") {

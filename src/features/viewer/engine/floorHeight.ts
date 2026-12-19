@@ -37,7 +37,8 @@ function heightIn(zone: HeightZone, base: number, x: number, z: number) {
   if (ramp) {
     const dx = ramp.to[0] - ramp.from[0];
     const dz = ramp.to[1] - ramp.from[1];
-    const t = ((x - ramp.from[0]) * dx + (z - ramp.from[1]) * dz) / (dx * dx + dz * dz);
+    const t =
+      ((x - ramp.from[0]) * dx + (z - ramp.from[1]) * dz) / (dx * dx + dz * dz);
     const clamped = Math.min(1, Math.max(0, t));
     return ramp.fromHeight + (ramp.toHeight - ramp.fromHeight) * clamped;
   }
@@ -60,7 +61,8 @@ export function createFloorHeight(
     for (let i = prepared.length - 1; i >= 0; i--) {
       const p = prepared[i];
       if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
-      if (pointInPolygon(x, z, p.zone.polygon)) return heightIn(p.zone, base, x, z);
+      if (pointInPolygon(x, z, p.zone.polygon))
+        return heightIn(p.zone, base, x, z);
     }
     return base;
   };

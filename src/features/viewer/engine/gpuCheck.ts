@@ -9,7 +9,8 @@ export type GraphicsCheck =
   | { ok: false; message: string };
 
 // Names the browser reports when the work is done on the CPU instead of a graphics card
-const SOFTWARE_RENDERERS = /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i;
+const SOFTWARE_RENDERERS =
+  /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i;
 
 const HELP =
   "Turn on hardware acceleration in your browser settings, update your graphics driver, or try the latest Chrome, Edge or Firefox.";
@@ -36,9 +37,8 @@ export function checkGraphics(): GraphicsCheck {
   try {
     const info = gl.getExtension("WEBGL_debug_renderer_info");
     renderer = String(
-      gl.getParameter(
-        info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER,
-      ) ?? renderer,
+      gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ??
+        renderer,
     );
   } catch {
     // Some browsers hide the name, the check still passes
