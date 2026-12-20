@@ -4,8 +4,6 @@
   <p>Turn indoor spaces into photorealistic, browser-based 3D walkthroughs with Gaussian Splatting, free-roam controls, and point-of-interest navigation.</p>
   <p>
     <a href="https://grenzz.github.io/namma_space/">Live Demo</a>
-    ·
-    <a href="https://github.com/grenzz/namma_space">GitHub Repository</a>
   </p>
 </div>
 
